@@ -1,10 +1,8 @@
 <div class="container-fluid p-3">
-    <h2 class="yams-page-title"><i class="fas fa-arrow-down me-2"></i>Control de Egresos</h2>
-
     <div class="card yams-panel">
         <div class="yams-panel-header">
-            <h5 class="yams-panel-title"><i class="fas fa-file-invoice-dollar"></i>Egresos</h5>
-            <button class="btn btn-primary" onclick="showAddEgresoModal()">
+            <h2 class="yams-panel-title"><i class="fas fa-file-invoice-dollar"></i>Egresos</h2>
+            <button class="btn btn-primary btn-tabla-nuevo" onclick="showAddEgresoModal()">
                 <i class="fas fa-plus me-2"></i>Registrar Egreso
             </button>
         </div>
@@ -47,7 +45,7 @@
                     <thead>
                         <tr>
                             <th>Concepto</th>
-                            <th>Monto</th>
+                            <th class="text-end">Monto</th>
                             <th>Fecha</th>
                             <th>Acciones</th>
                         </tr>
@@ -61,13 +59,13 @@
                                 <td><?= $e['fecha'] ?></td>
                                 <td>
                                   <?php if (yams_puede_modificar()): // ajustes 14 y 15 ?>
-                                  <button class="btn btn-sm btn-success btn-edit-egreso" 
+                                  <button class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit-egreso" aria-label="Editar"
                                           data-id="<?= $e['id'] ?>">
-                                      <i class="fas fa-edit"></i>
+                                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                   </button>
-                                  <button class="btn btn-sm btn-danger btn-delete-egreso" 
+                                  <button class="btn btn-sm btn-tabla-accion btn-tabla-eliminar btn-delete-egreso" aria-label="Eliminar"
                                           data-id="<?= $e['id'] ?>">
-                                      <i class="fas fa-trash"></i>
+                                      <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                                   </button>
                                   <?php endif; ?>
                                 </td>
@@ -86,31 +84,33 @@
 </div>
 
 <!-- Modal único para Crear/Editar Egreso -->
-<div class="modal fade" id="modalEgreso" tabindex="-1">
-  <div class="modal-dialog">
+<div class="modal fade yams-modal-registro" id="modalEgreso" tabindex="-1"
+     aria-labelledby="modalEgresoTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <form id="formEgreso">
         <div class="modal-header">
-          <h5 class="modal-title">Egreso</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <span class="yams-modal-icono" aria-hidden="true"><i class="fas fa-arrow-down"></i></span>
+          <h2 class="modal-title" id="modalEgresoTitulo" data-titulo-alta="Registrar egreso" data-titulo-edicion="Editar egreso">Registrar egreso</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
-        <div class="modal-body">
+        <div class="modal-body yams-modal-campos">
           <input type="hidden" name="id" id="egresoId">
 
-        <div class="mb-3">
-          <label>Concepto</label>
+        <div class="yams-modal-ancho">
+          <label for="egresoConcepto">Concepto</label>
           <input type="text" name="concepto" id="egresoConcepto" class="form-control" required>
         </div>
 
-        <div class="mb-3">
-          <label>Monto</label>
+        <div>
+          <label for="egresoMonto">Monto</label>
           <input type="number" step="0.01" name="monto" id="egresoMonto" class="form-control" required>
         </div>
 
         <input type="hidden" name="forma_pago" value="Efectivo">
 
-        <div class="mb-3">
-          <label>Fecha</label>
+        <div>
+          <label for="egresoFecha">Fecha</label>
           <input type="date" name="fecha" id="egresoFecha" class="form-control" required>
         </div>
 

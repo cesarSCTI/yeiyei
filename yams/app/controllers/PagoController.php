@@ -1,6 +1,7 @@
 <?php
 require_once "app/core/Controller.php";
 require_once "app/models/Pago.php";
+require_once "app/models/Cliente.php";
 require_once "app/models/Egreso.php";
 
 class PagoController extends Controller {
@@ -17,7 +18,6 @@ class PagoController extends Controller {
     public function store() {
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $ok = Pago::create($_POST);
-            if ($ok) Pago::sincronizarEstados(); // el estado lo dicta la fecha del próximo pago
 
             // Obtenemos el resumen actualizado
             $ingresos = Pago::sumThisMonth();
@@ -33,6 +33,15 @@ class PagoController extends Controller {
                 ]
             ]);
         }
+    }
+
+    public function buscarClientes() {
+        $busqueda = $_POST['busqueda'] ?? '';
+        if (!is_string($busqueda) || !preg_match('/^.{2}/us', trim($busqueda))) {
+            $this->json([]);
+        }
+
+        $this->json(Cliente::buscarParaPago(trim($busqueda)));
     }
 
     public function historial() {

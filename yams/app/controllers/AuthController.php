@@ -59,6 +59,10 @@ class AuthController extends Controller {
     }
 
     public function logout() {
+        $cookie = session_get_cookie_params();
+        unset($cookie['lifetime']);
+        setcookie(session_name(), '', $cookie + ['expires' => time() - 3600]);
+        $_SESSION = [];
         session_destroy();
         header("Location: index.php?route=auth/login");
         exit;

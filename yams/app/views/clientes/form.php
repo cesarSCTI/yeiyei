@@ -1,13 +1,13 @@
 <!-- Modal Cliente -->
-<div class="modal fade" id="clientModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+<div class="modal fade yams-modal-registro" id="clientModal" tabindex="-1"
+     aria-labelledby="clientModalTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title">
-          <i class="fas fa-user me-2"></i> Cliente
-        </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      <div class="modal-header">
+        <span class="yams-modal-icono" aria-hidden="true"><i class="fas fa-users"></i></span>
+        <h2 class="modal-title" id="clientModalTitulo" data-titulo-alta="Agregar cliente" data-titulo-edicion="Editar cliente">Agregar cliente</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
 
       <form id="formAddClient">
@@ -15,7 +15,7 @@
           <!-- Campo oculto para ID (solo en edición) -->
           <input type="hidden" id="clientId" name="id">
 
-          <div class="row mb-3">
+          <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label for="nombre" class="form-label">Nombre</label>
               <input type="text" class="form-control" id="nombre" name="nombre" required>
@@ -26,11 +26,10 @@
             </div>
           </div>
 
-          <div class="row mb-3">
+          <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label for="tipo_clase" class="form-label">Tipo de Clase</label>
-              <!-- <input type="text" class="form-control" id="tipo_clase" name="tipo_clase" required>-->
-              <select name="tipo_clase" id="tipo_clase" class="form-control" required>
+              <select name="tipo_clase" id="tipo_clase" class="form-select" required>
                 <option value="">Seleccione tipo de clase</option>
                   <?php 
                     require_once "app/models/TipoClase.php";
@@ -49,69 +48,69 @@
               </select>
             </div>
           </div>
-          <div class="row mb-3">
+          <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label">Fecha registro</label>
+              <label for="fecha_registro" class="form-label">Fecha de registro</label>
               <input type="date" class="form-control" id="fecha_registro" name="fecha_registro">
             </div>
           </div>
           <hr>
-          <h6 class="mb-3">Días y Horarios de Asistencia</h6>
+          <h3 class="yams-modal-subtitulo" id="horariosClienteTitulo">Días y horarios de asistencia</h3>
 
-          <div class="row g-2" id="diasHorarios">
+          <div class="row g-2" id="diasHorarios" role="group" aria-labelledby="horariosClienteTitulo">
 
             <!-- Lunes -->
-            <div class="col-md-6 d-flex align-items-center">
+            <div class="col-md-6 yams-horario-cliente">
               <div class="form-check me-2">
-                <input class="form-check-input dia-check" type="checkbox" value="Lunes" id="diaLunes">
-                <label class="form-check-label" for="diaLunes">Lunes</label>
+                <input class="form-check-input dia-check" type="checkbox" value="Lunes" id="clienteDiaLunes">
+                <label class="form-check-label" for="clienteDiaLunes">Lunes</label>
               </div>
-              <input type="time" class="form-control hora-dia" data-dia="Lunes" disabled>
+              <input type="time" class="form-control hora-dia" data-dia="Lunes" aria-label="Hora del Lunes" disabled>
             </div>
 
             <!-- Martes -->
-            <div class="col-md-6 d-flex align-items-center">
+            <div class="col-md-6 yams-horario-cliente">
               <div class="form-check me-2">
-                <input class="form-check-input dia-check" type="checkbox" value="Martes" id="diaMartes">
-                <label class="form-check-label" for="diaMartes">Martes</label>
+                <input class="form-check-input dia-check" type="checkbox" value="Martes" id="clienteDiaMartes">
+                <label class="form-check-label" for="clienteDiaMartes">Martes</label>
               </div>
-              <input type="time" class="form-control hora-dia" data-dia="Martes" disabled>
+              <input type="time" class="form-control hora-dia" data-dia="Martes" aria-label="Hora del Martes" disabled>
             </div>
 
             <!-- Miercoles -->
-            <div class="col-md-6 d-flex align-items-center">
+            <div class="col-md-6 yams-horario-cliente">
               <div class="form-check me-2">
-                <input class="form-check-input dia-check" type="checkbox" value="Miércoles" id="diaMiércoles">
-                <label class="form-check-label" for="diaMiércoles">Miércoles</label>
+                <input class="form-check-input dia-check" type="checkbox" value="Miércoles" id="clienteDiaMiércoles">
+                <label class="form-check-label" for="clienteDiaMiércoles">Miércoles</label>
               </div>
-              <input type="time" class="form-control hora-dia" data-dia="Miércoles" disabled>
+              <input type="time" class="form-control hora-dia" data-dia="Miércoles" aria-label="Hora del Miércoles" disabled>
             </div>
 
             <!-- Jueves -->
-            <div class="col-md-6 d-flex align-items-center">
+            <div class="col-md-6 yams-horario-cliente">
               <div class="form-check me-2">
-                <input class="form-check-input dia-check" type="checkbox" value="Jueves" id="diaJueves">
-                <label class="form-check-label" for="diaJueves">Jueves</label>
+                <input class="form-check-input dia-check" type="checkbox" value="Jueves" id="clienteDiaJueves">
+                <label class="form-check-label" for="clienteDiaJueves">Jueves</label>
               </div>
-              <input type="time" class="form-control hora-dia" data-dia="Jueves" disabled>
+              <input type="time" class="form-control hora-dia" data-dia="Jueves" aria-label="Hora del Jueves" disabled>
             </div>
 
             <!-- Viernes -->
-            <div class="col-md-6 d-flex align-items-center">
+            <div class="col-md-6 yams-horario-cliente">
               <div class="form-check me-2">
-                <input class="form-check-input dia-check" type="checkbox" value="Viernes" id="diaViernes">
-                <label class="form-check-label" for="diaViernes">Viernes</label>
+                <input class="form-check-input dia-check" type="checkbox" value="Viernes" id="clienteDiaViernes">
+                <label class="form-check-label" for="clienteDiaViernes">Viernes</label>
               </div>
-              <input type="time" class="form-control hora-dia" data-dia="Viernes" disabled>
+              <input type="time" class="form-control hora-dia" data-dia="Viernes" aria-label="Hora del Viernes" disabled>
             </div>            
 
             <!-- Sábado -->
-            <div class="col-md-6 d-flex align-items-center">
+            <div class="col-md-6 yams-horario-cliente">
               <div class="form-check me-2">
-                <input class="form-check-input dia-check" type="checkbox" value="Sábado" id="diaSábado">
-                <label class="form-check-label" for="diaSábado">Sábado</label>
+                <input class="form-check-input dia-check" type="checkbox" value="Sábado" id="clienteDiaSábado">
+                <label class="form-check-label" for="clienteDiaSábado">Sábado</label>
               </div>
-              <input type="time" class="form-control hora-dia" data-dia="Sábado" disabled>
+              <input type="time" class="form-control hora-dia" data-dia="Sábado" aria-label="Hora del Sábado" disabled>
             </div>  
 
           </div>
@@ -121,10 +120,10 @@
         <input type="hidden" name="horarios" id="horarios">
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-            <i class="fas fa-times me-1"></i> Cancelar
+            Cancelar
           </button>
           <button type="submit" class="btn btn-primary">
-            <i class="fas fa-save me-1"></i> Guardar
+            Guardar
           </button>
         </div>
     </form>

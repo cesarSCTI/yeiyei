@@ -17,6 +17,44 @@
     document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
   });
 
+  // Foco y nombres accesibles de los formularios en modal.
+  const origenModalRegistro = new WeakMap();
+  document.addEventListener('show.bs.modal', ({ target, relatedTarget }) => {
+    if (!target.matches('.yams-modal-registro')) return;
+
+    const origen = relatedTarget || document.activeElement;
+    if (origen instanceof HTMLElement && origen !== document.body && !target.contains(origen)) {
+      origenModalRegistro.set(target, origen);
+    }
+
+    const titulo = target.querySelector('[data-titulo-edicion]');
+    if (titulo) {
+      const id = target.querySelector('input[type=hidden][name=id]');
+      titulo.textContent = id?.value ? titulo.dataset.tituloEdicion : titulo.dataset.tituloAlta;
+    }
+  });
+
+  document.addEventListener('shown.bs.modal', ({ target }) => {
+    if (!target.matches('.yams-modal-registro')) return;
+
+    const primerControl = target.querySelector(
+      '.modal-body :is(input:not([type=hidden]):not([readonly]), select, textarea, button):not(:disabled)'
+    );
+    primerControl?.focus({ preventScroll: true });
+  });
+
+  document.addEventListener('hidden.bs.modal', ({ target }) => {
+    const origen = origenModalRegistro.get(target);
+    if (!origen) return;
+
+    origenModalRegistro.delete(target);
+    requestAnimationFrame(() => {
+      if (!document.querySelector('.modal.show, .modal-backdrop') && origen.getClientRects().length) {
+        origen.focus({ preventScroll: true });
+      }
+    });
+  });
+
   // ===========================================================
   // YamsTabla: tablas con paginación, scroll interno y
   // encabezado fijo (DataTables). Úsalo en lugar de reemplazar

@@ -5,15 +5,16 @@
 date_default_timezone_set('America/Mexico_City');
 
 // ========= SESIÓN PERSISTENTE =========
-ini_set('session.gc_maxlifetime', 60 * 60 * 8); // 8 horas
-session_set_cookie_params([
-    'lifetime' => 60 * 60 * 8,  // 8 horas
+$sessionLifetime = 24 * 60 * 60;
+$sessionCookie = [
     'path' => '/',
-    'domain' => '',
-    'secure' => isset($_SERVER['HTTPS']),
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     'httponly' => true,
-    'samesite' => 'Lax'
-]);
+    'samesite' => 'Lax',
+];
+ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
+ini_set('session.use_strict_mode', '1');
+session_set_cookie_params($sessionCookie + ['lifetime' => $sessionLifetime]);
 
 session_start();
 
@@ -33,9 +34,16 @@ if (!isset($_SESSION['user'])) {
 // ========= RENDIMIENTO: LIBERAR LA SESIÓN =========
 // PHP bloquea el archivo de sesión hasta que termina cada petición, así que las
 // llamadas en paralelo del mismo usuario (resumen, listas, gráficas) se
-// atendían una tras otra. Fuera de auth/ nadie escribe en la sesión: se cierra
-// aquí y $_SESSION sigue disponible para lectura (ajuste 21).
+// atendían una tras otra. El bloqueo se libera antes de despachar y
+// $_SESSION sigue disponible para lectura.
 if (substr($route, 0, 5) !== 'auth/') {
+    // Renueva la cookie con actividad y evita emitir Set-Cookie en cada consulta.
+    $now = time();
+    if ($now - ($_SESSION['cookie_renewed_at'] ?? 0) >= 3600) {
+        setcookie(session_name(), session_id(), $sessionCookie + ['expires' => $now + $sessionLifetime]);
+        $_SESSION['cookie_renewed_at'] = $now;
+    }
+
     session_write_close();
 }
 

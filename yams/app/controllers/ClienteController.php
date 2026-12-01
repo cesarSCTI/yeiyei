@@ -54,7 +54,10 @@ class ClienteController extends Controller {
 
     // Actualizar cliente existente
     public function update() {
-        $this->soloAdministrador(); // ajustes 14 y 15
+        if (!yams_puede_editar_clientes()) {
+            http_response_code(403);
+            $this->json(["ok" => false, "msg" => "No tienes permiso para editar clientes."]);
+        }
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $id = $_POST["id"] ?? 0;
             $nombre = $_POST["nombre"] ?? '';

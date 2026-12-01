@@ -1,10 +1,12 @@
-<?php $puedeModificar = yams_puede_modificar(); // Operador: solo consulta y registra (ajustes 14 y 15) ?>
-<h2 class="yams-page-title"><i class="fas fa-users me-2"></i>Gestión de Clientes</h2>
+<?php
+$puedeEditarCliente = yams_puede_editar_clientes();
+$puedeEliminarCliente = yams_puede_modificar();
+?>
 
 <!--  Panel Clientes  -->
 <div class="card yams-panel">
 <div class="yams-panel-header">
-  <h5 class="yams-panel-title"><i class="fas fa-address-book"></i>Clientes</h5>
+  <h2 class="yams-panel-title"><i class="fas fa-address-book"></i>Clientes</h2>
 
 <div class="yams-toolbar-actions">
 
@@ -37,7 +39,7 @@
     </select>
   </div>
 
-  <button type="button" class="btn btn-primary" onclick="showAddClientModal()">
+  <button type="button" class="btn btn-primary btn-tabla-nuevo" onclick="showAddClientModal()">
     <i class="fas fa-plus me-1"></i> Nuevo Cliente
   </button>
 </div>
@@ -63,7 +65,6 @@
                         <?php
                         // Filas compactas: con miles de clientes cada byte de sangría se repite
                         // miles de veces en la página (ajuste 21).
-                        $badgesPago = ['Pagado' => 'success', 'Por Vencer' => 'warning', 'Vencido' => 'danger'];
                         foreach ($clientes as $c):
                             $id         = (int)$c["id"];
                             $nombre     = htmlspecialchars($c["nombre"] ?? '');
@@ -74,11 +75,11 @@
                                 $diasHtml = '<span class="text-muted">--</span>';
                             } else {
                                 $dias = (int)$c["dias_restantes"];
-                                $colorDias = $dias < 0 ? 'text-danger' : ($dias <= 5 ? 'text-warning' : 'text-success');
-                                $diasHtml = '<span class="' . $colorDias . ' fw-bold">' . $dias . '</span>';
+                                $estadoDias = $dias < 0 ? 'Vencido' : ($dias <= 5 ? 'Por Vencer' : 'Pagado');
+                                $diasHtml = '<span class="yams-dias-pago fw-bold" data-estado-visual="' . $estadoDias . '">' . $dias . '</span>';
                             }
                         ?>
-<tr><td><?= $id ?></td><td><?= $nombre ?></td><td><?= $telefono ?></td><td><?= htmlspecialchars($c["tipo_clase"] ?? '') ?></td><td><?= htmlspecialchars($c["fecha_registro"] ?? '') ?></td><td data-search="<?= $estadoHtml ?>"><span class="badge bg-<?= $badgesPago[$estadoPago] ?? 'secondary' ?>"><?= $estadoHtml ?></span></td><td><?= $diasHtml ?></td><td><?php if ($puedeModificar): ?><button type="button" class="btn btn-sm btn-outline-primary btn-edit" data-id="<?= $id ?>"><i class="fas fa-edit"></i></button> <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-id="<?= $id ?>"><i class="fas fa-trash"></i></button> <?php endif; ?><button type="button" class="btn btn-sm btn-outline-info btn-horarios" data-id="<?= $id ?>" title="Ver días y horarios"><i class="far fa-clock"></i></button><?php if ($telefono !== ''): ?> <button type="button" class="btn btn-sm btn-outline-success btn-reminder" data-telefono="<?= $telefono ?>" data-estado="<?= $estadoHtml ?>" data-cliente="<?= $nombre ?>" title="Enviar aviso por WhatsApp"><i class="fab fa-whatsapp"></i></button><?php endif; ?></td></tr>
+<tr><td><?= $id ?></td><td><?= $nombre ?></td><td><?= $telefono ?></td><td><?= htmlspecialchars($c["tipo_clase"] ?? '') ?></td><td><?= htmlspecialchars($c["fecha_registro"] ?? '') ?></td><td data-search="<?= $estadoHtml ?>"><span class="badge yams-estado" data-estado-visual="<?= $estadoHtml ?>"><?= $estadoHtml ?></span></td><td><?= $diasHtml ?></td><td><?php if ($puedeEditarCliente): ?><button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit" aria-label="Editar" data-id="<?= $id ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i></button> <?php endif; ?> <?php if ($puedeEliminarCliente): ?> <button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-eliminar btn-delete" aria-label="Eliminar" data-id="<?= $id ?>"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button> <?php endif; ?><button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-horarios btn-horarios" data-id="<?= $id ?>" title="Ver días y horarios" aria-label="Ver días y horarios"><i class="fa-regular fa-clock" aria-hidden="true"></i></button><?php if ($telefono !== ''): ?> <button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-whatsapp btn-reminder" data-telefono="<?= $telefono ?>" data-estado="<?= $estadoHtml ?>" data-cliente="<?= $nombre ?>" title="Enviar recordatorio por WhatsApp" aria-label="Enviar recordatorio por WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></button><?php endif; ?></td></tr>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
@@ -107,7 +108,7 @@
 
       <div class="modal-body">
         <div class="table-responsive">
-          <table class="table table-sm table-striped mb-0">
+          <table class="table table-sm table-hover mb-0">
             <thead>
               <tr>
                 <th>Día</th>
@@ -134,83 +135,10 @@
   </div>
 </div>
 
-
-<!--  Panel Tipos de Clase  -->
-<div class="card yams-panel">
-  <div class="yams-panel-header">
-    <h5 class="yams-panel-title"><i class="fas fa-list"></i>Tipos de Clase</h5>
-    <button class="btn btn-primary" onclick="showAddTipoClaseModal()">
-      <i class="fas fa-plus me-1"></i> Nuevo Tipo de Clase
-    </button>
-  </div>
-  <div class="card-body">
-    <div class="table-responsive">
-    <table class="table table-hover">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Nombre</th>
-          <th>Descripción</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach($tipos ?? [] as $t): ?>
-        <tr>
-          <td><?= $t["id"] ?></td>
-          <td><?= $t["nombre"] ?></td>
-          <td><?= $t["descripcion"] ?></td>
-          <td>
-            <?php if ($puedeModificar): ?>
-            <button class="btn btn-sm btn-success btn-edit-tipoclase" data-id="<?= $t['id'] ?>"><i class="fas fa-edit"></i></button>
-            <button class="btn btn-sm btn-danger btn-delete-tipoclase" data-id="<?= $t['id'] ?>"><i class="fas fa-trash"></i></button>
-            <?php endif; ?>
-          </td>
-        </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Tipo de Clase -->
-<div class="modal fade" id="modalTipoClase" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form id="formTipoClase">
-        <div class="modal-header">
-          <h5 class="modal-title">Tipo de Clase</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <input type="hidden" name="id" id="tipoClaseId">
-          <div class="mb-3">
-            <label>Nombre</label>
-            <input type="text" name="nombre" id="tipoClaseNombre" class="form-control" required>
-          </div>
-          <div class="mb-3">
-            <label>Descripción</label>
-            <textarea name="descripcion" id="tipoClaseDescripcion" class="form-control"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-primary" type="submit">Guardar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-
 <?php include "app/views/clientes/form.php"; ?>
 
 <!-- jQuery (requerido antes que DataTables) -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- Bootstrap JS (opcional, si lo usas) -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- DataTables JS -->
 <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>

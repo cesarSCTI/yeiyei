@@ -1,6 +1,7 @@
 <?php
 require_once "app/core/Controller.php";
 require_once "app/models/Instructor.php";
+require_once "app/models/Especialidad.php";
 
 class InstructorController extends Controller {
 
@@ -14,7 +15,10 @@ class InstructorController extends Controller {
         $instructores = Instructor::all();
 
         // Pasar a la vista
-        $this->view("instructores/index", ["instructores" => $instructores]);
+        $this->view("instructores/index", [
+            "instructores" => $instructores,
+            "especialidades" => Especialidad::all(),
+        ]);
     }
 
     public function store() {

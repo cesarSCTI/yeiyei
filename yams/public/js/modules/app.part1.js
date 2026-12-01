@@ -1,37 +1,10 @@
     document.addEventListener("DOMContentLoaded", function () {
 
-    // =========================
-    // VARIABLES GLOBALES
-    // Variable global para saber desde qué modal se abrió la búsqueda
-    let origenBusquedaCliente = null;
-
-    // 🔧 Variable  global compartida entre modales
-    window.origenBusquedaCliente = null;
-
-    // =========================
-    // EVENTOS
-
     // Evita que Bootstrap mantenga el "fade" bloqueado al cerrar un modal dentro de otro
     document.addEventListener("hidden.bs.modal", function () {
     document.body.classList.remove("modal-open");
     document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
     });
-
-
-    // Cuando se abre el modal desde "Agregar Pago"
-    document.addEventListener("click", function (e) {
-    if (e.target.closest("#btnBuscarClienteAdd")) {
-        origenBusquedaCliente = "add";
-    }
-    });
-
-    // Cuando se abre el modal desde "Editar Pago"
-    document.addEventListener("click", function (e) {
-    if (e.target.closest("#btnBuscarClienteEdit")) {
-        origenBusquedaCliente = "edit";
-    }
-    });
-
 
 
     // =========================
@@ -88,14 +61,25 @@
     // Mostrar solo la sección seleccionada
     const active = document.getElementById(section + "Content");
     if (active) active.style.display = "block";
+    if (section === "dashboard" && typeof refrescarPanelPrincipal === "function") {
+        refrescarPanelPrincipal();
+    }
 
     // Marcar enlace activo
-    qsa(".nav-link").forEach(link => link.classList.remove("active"));
+    qsa(".sidebar .nav-link").forEach(link => link.classList.remove("active"));
     if (el) el.classList.add("active");
 
-    // Celular: el menú es una fila deslizable; deja visible la opción activa (ajuste 20)
+    const submenu = qs("#instructoresSubmenu");
+    if (submenu) {
+        const expanded = section === "instructores" || section === "especialidades";
+        submenu.hidden = !expanded;
+        qs("#instructoresNav").setAttribute("aria-expanded", String(expanded));
+    }
+
+    // Celular: desplazar la opción activa y su submenú dentro de la fila.
     if (el && window.innerWidth < 768) {
-        el.scrollIntoView({ block: "nearest", inline: "center" });
+        const navItem = el.closest(".sidebar-nav-group") || el;
+        navItem.scrollIntoView({ block: "nearest", inline: "center" });
         window.scrollTo(0, 0);
     }
 
@@ -126,8 +110,8 @@
     // =========================
     const lastSection = localStorage.getItem('lastSection');
     if (lastSection) {
-        // Ej: 'clientes'
-        showSection(lastSection);
+        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`);
+        showSection(lastSection, navLink);
         localStorage.removeItem('lastSection');
     }
 
@@ -514,7 +498,89 @@
     // PAGOS (CRUD + Historial + WhatsApp)
     // =========================
 
-    // Editar Pago (botón verde)
+    function etiquetaEstadoPago(estado) {
+        const etiqueta = document.createElement("span");
+        etiqueta.className = "badge yams-estado";
+        etiqueta.dataset.estadoVisual = estado ?? "";
+        etiqueta.textContent = estado ?? "";
+        return etiqueta;
+    }
+
+    document.querySelectorAll("[data-selector-cliente-pago]").forEach(selector => {
+        const form = selector.closest("form");
+        const buscador = selector.querySelector("input[type=search]");
+        const clienteId = selector.querySelector("[name=cliente_id]");
+        const resultados = selector.querySelector("[data-resultados-clientes]");
+        const estado = selector.querySelector("[data-estado-busqueda]");
+        let espera;
+        let consulta;
+
+        function limpiarBusqueda() {
+            clearTimeout(espera);
+            consulta?.abort();
+            resultados.replaceChildren();
+            resultados.hidden = true;
+            estado.textContent = "";
+        }
+
+        buscador.addEventListener("input", () => {
+            limpiarBusqueda();
+            clienteId.value = "";
+            const busqueda = buscador.value.trim();
+            buscador.setCustomValidity(busqueda ? "Selecciona un cliente de los resultados." : "");
+            if (busqueda.length < 2) return;
+
+            consulta = new AbortController();
+            const { signal } = consulta;
+            estado.textContent = "Buscando…";
+
+            espera = setTimeout(async () => {
+                try {
+                    const respuesta = await fetch("index.php?route=pago/buscarClientes", {
+                        method: "POST",
+                        body: new URLSearchParams({ busqueda }),
+                        signal
+                    });
+                    if (!respuesta.ok) throw new Error("Error al buscar clientes");
+                    const clientes = await respuesta.json();
+                    if (signal.aborted) return;
+
+                    for (const cliente of clientes) {
+                        const opcion = document.createElement("button");
+                        opcion.type = "button";
+                        opcion.className = "list-group-item list-group-item-action";
+                        opcion.textContent = cliente.telefono
+                            ? cliente.nombre + " · " + cliente.telefono
+                            : cliente.nombre;
+                        opcion.addEventListener("click", () => {
+                            clienteId.value = cliente.id;
+                            buscador.value = cliente.nombre;
+                            buscador.setCustomValidity("");
+                            limpiarBusqueda();
+                            buscador.focus();
+                        });
+                        resultados.append(opcion);
+                    }
+
+                    resultados.hidden = clientes.length === 0;
+                    estado.textContent = clientes.length === 0
+                        ? "No se encontraron clientes."
+                        : clientes.length + " resultados. Selecciona uno.";
+                } catch {
+                    if (!signal.aborted) estado.textContent = "No se pudo completar la búsqueda.";
+                }
+            }, 250);
+        });
+
+        selector.closest(".modal").addEventListener("hidden.bs.modal", () => {
+            limpiarBusqueda();
+            buscador.setCustomValidity("");
+            clienteId.value = "";
+            form.reset();
+        });
+    });
+
+    // Editar Pago
     document.addEventListener("click", function(e) {
     const btn = e.target.closest(".btn-edit-pago");
     if (!btn) return;
@@ -527,13 +593,10 @@
     .then(r => r.json())
     .then(data => {
         qs("#editPagoId").value            = data.id;
-        qs("#editPagoClienteId").value     = data.cliente_id;
+        qs("#formEditPago [name=cliente_id]").value = data.cliente_id;
         qs("#editPagoClienteNombre").value = data.cliente || "";
         qs("#editPagoMonto").value         = data.monto;
 
-        new bootstrap.Modal(document.getElementById("modalEditPago")).show();
-
-        setTimeout(() => {
         const selectForma = qs("#editPagoFormaPago");
         const forma = (data.forma_pago || "").trim().toLowerCase();
 
@@ -542,15 +605,11 @@
         else if (forma === "tarjeta") selectForma.value = "Tarjeta";
         else selectForma.value = "";
 
-        console.log("Forma de pago mostrada en modal:", selectForma.value);
-        }, 300);
-
         qs("#editPagoFecha").value         = data.fecha_pago;
         qs("#editPagoProximo").value       = data.proximo_pago;
         qs("#editPagoEstado").value       = data.estado;
 
-        // 🔹 Mostrar el modal con los datos cargados
-        new bootstrap.Modal(document.getElementById("modalEditPago")).show();
+        bootstrap.Modal.getOrCreateInstance(qs("#modalEditPago")).show();
     })
     .catch(err => {
         console.error("Error al obtener pago:", err);
@@ -566,6 +625,9 @@
     if (formAddPago) {
         formAddPago.addEventListener("submit", function(e) {
             e.preventDefault();
+            const guardar = this.querySelector("[type=submit]");
+            if (guardar.disabled) return;
+            guardar.disabled = true;
             const data = new FormData(this);
 
             fetch("index.php?route=pago/store", { method: "POST", body: data })
@@ -576,16 +638,11 @@
                     const modal = bootstrap.Modal.getInstance(document.getElementById("modalAddPago"));
                     if (modal) modal.hide();
                     
-                    // limpiar formulario después de guardar
-                    formAddPago.reset();
-                    document.getElementById("clienteId").value = "";
-                    document.getElementById("clienteNombre").value = "";
-
                     // refrescar tabla pagos
                     reloadPagos();
 
                     // actualizar resumen finanzas
-                    if (res.finanzas) updateFinanzasDom(res.finanzas);
+                    actualizarResumenFinanzas();
 
                     alert("Pago registrado ✅");
                 } else {
@@ -595,27 +652,11 @@
             .catch(err => {
                 console.error("Error en pago:", err);
                 alert("Error de conexión al registrar pago ❌");
-            });
+            })
+            .finally(() => { guardar.disabled = false; });
         });
     }
 
-    // ===========================================================
-    // LIMPIAR FORMULARIO AL CERRAR "Registrar Pago"
-    // ===========================================================
-    const modalAddPago = document.getElementById("modalAddPago");
-    if (modalAddPago) {
-    modalAddPago.addEventListener("hidden.bs.modal", function () {
-        const form = modalAddPago.querySelector("form");
-        if (form) form.reset();
-
-        // Limpiar campos especiales
-        const idInput = document.getElementById("clienteId");
-        const nombreInput = document.getElementById("clienteNombre");
-        if (idInput) idInput.value = "";
-        if (nombreInput) nombreInput.value = "";
-    });
-    }
-    
     // Función para recargar tabla de pagos
     function reloadPagos() {
         fetch("index.php?route=pago/index")
@@ -652,6 +693,10 @@
             if (row) {
             // Días restantes calculados por el servidor (misma regla que la tabla)
             const dias = parseInt(pago.dias_restantes, 10);
+            row.classList.remove("payment-expired", "payment-due-soon", "payment-current");
+            if (!isNaN(dias)) {
+                row.classList.add(dias < 0 ? "payment-expired" : dias <= 3 ? "payment-due-soon" : "payment-current");
+            }
 
             // ✅ Mostrar solo la fecha (sin hora)
             const fechaSolo = pago.fecha_pago.split(" ")[0];
@@ -663,56 +708,48 @@
             row.querySelector("td:nth-child(2)").dataset.monto = parseFloat(pago.monto) || 0;
             row.querySelector("td:nth-child(3)").textContent = fechaSolo;
             row.querySelector("td:nth-child(4)").textContent = pago.proximo_pago;
-            row.querySelector("td:nth-child(5)").innerHTML = `
-                <span class="badge ${
-                pago.estado == "Pagado"
-                    ? "bg-success"
-                    : pago.estado == "Vencido"
-                    ? "bg-danger"
-                    : "bg-warning"
-                }">${pago.estado}</span>
-            `;
-            row.querySelector("td:nth-child(6)").textContent =
-                isNaN(dias) ? "--" : (dias === 0 ? "Hoy vence" : `${dias} días`);
-            row.querySelector("td:nth-child(6)").className =
-                dias < 0 ? "text-danger fw-bold" : "text-success fw-bold";
+            row.cells[4].replaceChildren(etiquetaEstadoPago(pago.estado));
+            const celdaDias = row.cells[5];
+            celdaDias.textContent = isNaN(dias) ? "--" : (dias === 0 ? "Hoy vence" : `${dias} días`);
+            celdaDias.dataset.estadoVisual = isNaN(dias) ? "" : dias < 0 ? "Vencido" : dias <= 3 ? "Por Vencer" : "Pagado";
 
             // 🔥 Regeneramos la celda de acciones según el estado
             let accionesHTML = `
-                <button class="btn btn-sm btn-success btn-edit-pago" 
+                <button class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit-pago"
                         data-id="${pago.id}" 
-                        title="Editar / Marcar como Pagado">
-                <i class="fas fa-check"></i>
+                        title="Editar / Marcar como Pagado" aria-label="Editar / Marcar como pagado">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
                 </button>
             `;
 
             if (pago.estado === "Por Vencer" || pago.estado === "Vencido") {
                 accionesHTML += `
-                <button class="btn btn-sm btn-warning btn-reminder"
+                <button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-whatsapp btn-reminder"
                         data-id="${pago.id}"
                         data-telefono="${pago.telefono || ""}"
                         data-estado="${pago.estado}"
-                        data-cliente="${pago.cliente}">
-                    <i class="fas fa-envelope"></i>
+                        data-cliente="${pago.cliente}"
+                        title="Enviar recordatorio por WhatsApp" aria-label="Enviar recordatorio por WhatsApp">
+                    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
                 </button>
                 `;
             }
 
             if (pago.estado === "Pagado") {
                 accionesHTML += `
-                <button class="btn btn-sm btn-info btn-historial" 
+                <button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-historial btn-historial"
                         data-cliente="${pago.cliente_id}" 
-                        title="Ver Historial">
-                    <i class="fas fa-history"></i>
+                        title="Ver historial de pagos" aria-label="Ver historial de pagos">
+                    <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
                 </button>
                 `;
             }
 
             accionesHTML += `
-            <button class="btn btn-sm btn-info btn-horarios-pago"
-                    title="Ver días y horarios"
+            <button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-horarios btn-horarios-pago"
+                    title="Ver días y horarios" aria-label="Ver días y horarios"
                     data-cliente="${pago.cliente_id}">
-                <i class="fa fa-clock"></i>
+                <i class="fa-regular fa-clock" aria-hidden="true"></i>
             </button>
             `;
 
@@ -734,6 +771,7 @@
 
             // Cerrar modal
             bootstrap.Modal.getInstance(document.getElementById("modalEditPago")).hide();
+            actualizarResumenFinanzas();
             alert("Pago actualizado ✅");
             if (typeof aplicarFiltrosPagos === "function") aplicarFiltrosPagos();
         })
@@ -743,24 +781,6 @@
         });
     });
     }
-    // ===========================================================
-    // LIMPIAR FORMULARIO AL CERRAR "Editar Pago"
-    // ===========================================================
-    const modalEditPago = document.getElementById("modalEditPago");
-    if (modalEditPago) {
-    modalEditPago.addEventListener("hidden.bs.modal", function () {
-        const form = modalEditPago.querySelector("form");
-        if (form) form.reset();
-
-        // Limpiar manualmente los campos cliente
-        const idInput = document.getElementById("editPagoClienteId");
-        const nombreInput = document.getElementById("editPagoClienteNombre");
-        if (idInput) idInput.value = "";
-        if (nombreInput) nombreInput.value = "";
-    });
-    }
-
-
     // Historial de Pagos (botón azul)
     document.addEventListener("click", function (e) {
         const btn = e.target.closest(".btn-historial");
@@ -784,10 +804,10 @@
                     tbody.innerHTML += `
                         <tr>
                             <td>${p.id}</td>
-                            <td>$${parseFloat(p.monto).toFixed(2)}</td>
+                            <td data-monto="${Number(p.monto)}">$${parseFloat(p.monto).toFixed(2)}</td>
                             <td>${p.fecha_pago}</td>
                             <td>${p.proximo_pago}</td>
-                            <td>${p.estado}</td>
+                            <td>${etiquetaEstadoPago(p.estado).outerHTML}</td>
                         </tr>
                     `;
                 });
@@ -798,44 +818,63 @@
         });
     });
 
-    // Recordatorio WhatsApp (botón amarillo)
-    document.addEventListener("click", function(e) {
-    const btn = e.target.closest(".btn-reminder");
-    if (!btn) return;
+    // Recordatorio por WhatsApp
+    const modalWhatsApp = qs("#modalWhatsApp");
+    if (modalWhatsApp) {
+        const formulario = qs("#formMensajeWhatsApp", modalWhatsApp);
+        const campoMensaje = qs("#mensajeWhatsApp", formulario);
+        let destinatario = "";
 
-    let telefono = btn.dataset.telefono?.trim() || "";
-    let estado = btn.dataset.estado?.trim() || "";
-    let cliente = btn.dataset.cliente?.trim() || "Cliente";
+        document.addEventListener("click", function (e) {
+            const btn = e.target.closest(".btn-reminder");
+            if (!btn) return;
 
-    if (!telefono) {
-        return alert("Este cliente no tiene número de teléfono registrado.");
+            const telefono = (btn.dataset.telefono || "").replace(/\D/g, "");
+            if (!telefono) {
+                alert("Este cliente no tiene número de teléfono registrado.");
+                return;
+            }
+            destinatario = telefono.startsWith("52") ? telefono : "52" + telefono;
+
+            const cliente = btn.dataset.cliente?.trim() || "Cliente";
+            const estado = (btn.dataset.estado || "").normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+            let mensaje;
+            if (estado.includes("por vencer")) {
+                mensaje = `Hola ${cliente}, te recordamos que tu pago está *próximo a vencer*. Por favor revisa tu cuenta para evitar retrasos.`;
+            } else if (estado.includes("vencido")) {
+                mensaje = `Hola ${cliente}, tu pago se encuentra *vencido*. Te invitamos a regularizarlo lo antes posible.`;
+            } else {
+                mensaje = `Hola ${cliente}, este es un mensaje de seguimiento respecto a tu pago.`;
+            }
+
+            campoMensaje.setCustomValidity("");
+            campoMensaje.value = mensaje.replace(/\s+/g, " ").trim();
+            bootstrap.Modal.getOrCreateInstance(modalWhatsApp).show(btn);
+        });
+
+        campoMensaje.addEventListener("input", () => campoMensaje.setCustomValidity(""));
+        formulario.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const mensaje = campoMensaje.value.trim();
+            if (!mensaje) {
+                campoMensaje.setCustomValidity("Escribe un mensaje para enviar.");
+                campoMensaje.reportValidity();
+                return;
+            }
+            if (!destinatario) return;
+
+            const enlace = `https://wa.me/${destinatario}?text=${encodeURIComponent(mensaje)}`;
+            window.open(enlace, "_blank", "noopener,noreferrer");
+            bootstrap.Modal.getInstance(modalWhatsApp).hide();
+        });
+
+        modalWhatsApp.addEventListener("hidden.bs.modal", function () {
+            destinatario = "";
+            formulario.reset();
+            campoMensaje.setCustomValidity("");
+        });
     }
-
-    // Normalizar el teléfono (solo números, agregar +52 si falta)
-    telefono = telefono.replace(/\D/g, "");
-    if (!telefono.startsWith("52")) telefono = "52" + telefono;
-
-    // ✅ Generar mensaje según el estado (más tolerante a espacios o variaciones)
-    let mensaje = "";
-    const estadoLimpio = estado.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-
-    if (estadoLimpio.includes("por vencer")) {
-    mensaje = `Hola ${cliente}, te recordamos que tu pago está *próximo a vencer*. Por favor revisa tu cuenta para evitar retrasos.`;
-    } else if (estadoLimpio.includes("vencido")) {
-    mensaje = `Hola ${cliente}, tu pago se encuentra *vencido*. Te invitamos a regularizarlo lo antes posible.`;
-    } else {
-    mensaje = `Hola ${cliente}, este es un mensaje de seguimiento respecto a tu pago.`;
-    }
-
-
-    // ✅ Forzar limpieza de caracteres especiales invisibles
-    mensaje = mensaje.replace(/\s+/g, " ").trim();
-
-    // ✅ Abrir correctamente en WhatsApp (usando encodeURIComponent)
-    const enlace = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
-    console.log("Enlace generado:", enlace);
-    window.open(enlace, "_blank");
-    });
 
     // =========================
     // EGRESOS (CRUD con un solo modal)
@@ -862,7 +901,7 @@
                     if (modal) modal.hide();
 
                     reloadEgresos();
-                    if (res.finanzas) updateFinanzasDom(res.finanzas);
+                    actualizarResumenFinanzas();
 
                     alert(data.get("id") ? "Egreso actualizado ✅" : "Egreso registrado ✅");
                 } else {
@@ -902,7 +941,14 @@
             if (confirm("¿Eliminar egreso #" + id + "?")) {
                 fetch("index.php?route=egreso/delete", { method: "POST", body: new URLSearchParams({ id }) })
                 .then(r => r.json())
-                .then(res => res.ok ? reloadEgresos() : alert("Error al eliminar egreso"));
+                .then(res => {
+                    if (res.ok) {
+                        reloadEgresos();
+                        actualizarResumenFinanzas();
+                    } else {
+                        alert("Error al eliminar egreso");
+                    }
+                });
             }
         }
     });
@@ -937,107 +983,131 @@
     // =========================
     // FINANZAS
     // =========================
-    function updateFinanzasDom(f) {
-        if (!f) return;
+    const resumenFinanciero = qs("#resumenFinanciero");
+    const botonResumen = qs("#actualizarTotalesFinancieros");
+    const estadoResumen = qs("#estadoResumenFinanciero");
+    const periodoResumen = qs("#periodoResumenFinanciero");
+    const formFiltroResumen = qs("#filtrosResumenFinanciero");
+    const formatoMesResumen = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
+    const formatoDiaResumen = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "UTC" });
+    let filtroResumen = { scope: "day" };
+    let solicitudResumen;
 
-        // Tarjetas de ingresos normales
-        const efEl   = document.getElementById("ingresoEfectivo");
-        const tarEl  = document.getElementById("ingresoTarjeta");
-        const trEl   = document.getElementById("ingresoTransferencia");
-        const totEl  = document.getElementById("ingresoTotal");
-        const egrEl  = document.getElementById("egresosTotal");
-        const balEl  = document.getElementById("balanceTotal");
+    function etiquetaPeriodoResumen(periodo) {
+        if (periodo.mes) return formatoMesResumen.format(new Date(periodo.mes + "-01T00:00:00Z"));
 
-        // Tarjetas de INGRESOS EXTRA
-        const exEfEl  = document.getElementById("extraEfectivo");
-        const exTarEl = document.getElementById("extraTarjeta");
-        const exTrEl  = document.getElementById("extraTransferencia");
-        const exTotEl = document.getElementById("extraTotal");
+        const fecha = periodo.fecha || periodo.desde;
+        if (!fecha) return "Hoy";
+        const desde = formatoDiaResumen.format(new Date(fecha + "T00:00:00Z"));
+        if (!periodo.hasta || periodo.hasta === fecha) return desde;
+        return desde + " – " + formatoDiaResumen.format(new Date(periodo.hasta + "T00:00:00Z"));
+    }
 
-        // Helper para animar número
-        const setValor = (el, val, extraClass = "") => {
-            if (!el) return;
-            el.textContent = "$" + parseFloat(val || 0).toFixed(2);
-            el.classList.add("animate");
-            if (extraClass) el.classList.add(extraClass);
-            setTimeout(() => {
-                el.classList.remove("animate");
-                if (extraClass) el.classList.remove(extraClass);
-            }, 600);
-        };
-
-        // Ingresos normales (pagos)
-        setValor(efEl,  f.efectivo);
-        setValor(tarEl, f.tarjeta);
-        setValor(trEl,  f.transferencia);
-        setValor(totEl, f.ingresos);
-        setValor(egrEl, f.egresos);
-
-        // Balance con efecto positivo / negativo
-        if (balEl) {
-            const balance = parseFloat(f.balance || 0);
-            setValor(balEl, balance);
-            balEl.classList.remove("pulse-positive", "pulse-negative");
-            if (balance > 0) {
-                balEl.classList.add("pulse-positive");
-            } else if (balance < 0) {
-                balEl.classList.add("pulse-negative");
-            }
+    function updateFinanzasDom(datos) {
+        let pagosTotal = 0;
+        for (const fila of qsa("[data-forma-resumen]", resumenFinanciero)) {
+            const forma = fila.dataset.formaResumen;
+            const pagos = Number(datos[forma]);
+            const extras = Number(datos["extra_" + forma]);
+            pagosTotal += pagos;
+            fila.cells[1].textContent = formatoMonedaMx(pagos);
+            fila.cells[2].textContent = formatoMonedaMx(extras);
+            fila.cells[3].textContent = formatoMonedaMx(pagos + extras);
         }
 
-        // Ingresos EXTRA por forma de pago
-        setValor(exEfEl,  f.extra_efectivo);
-        setValor(exTarEl, f.extra_tarjeta);
-        setValor(exTrEl,  f.extra_transferencia);
-        setValor(exTotEl, f.extra_total);
+        qs("#balanceTotal", resumenFinanciero).textContent = formatoMonedaMx(datos.balance);
+        qs("#ingresoTotal", resumenFinanciero).textContent = formatoMonedaMx(datos.ingresos);
+        qs("#egresosTotal", resumenFinanciero).textContent = formatoMonedaMx(datos.egresos);
+        qs("#pagosTotal", resumenFinanciero).textContent = formatoMonedaMx(pagosTotal);
+        qs("#extraTotal", resumenFinanciero).textContent = formatoMonedaMx(datos.extra_total);
+        qs("#ingresoDesgloseTotal", resumenFinanciero).textContent = formatoMonedaMx(datos.ingresos);
     }
 
-    // Llamada para refrescar desde el backend
-    function actualizarResumenFinanzas(scope = "month") {
-        const url = scope === "day"
-            ? "index.php?route=finanzas/resumen&scope=day"
-            : "index.php?route=finanzas/resumen";
+    async function actualizarResumenFinanzas() {
+        if (!resumenFinanciero) return;
 
-        fetch(url)
-            .then(r => r.json())
-            .then(data => {
-                if (data.ok) updateFinanzasDom(data);
-            })
-            .catch(err => console.error("Error al actualizar finanzas:", err));
+        const periodo = filtroResumen;
+        const consulta = new URLSearchParams(periodo);
+
+        solicitudResumen?.abort();
+        const solicitud = new AbortController();
+        solicitudResumen = solicitud;
+        botonResumen.disabled = true;
+        estadoResumen.classList.add("visually-hidden");
+        estadoResumen.textContent = "";
+
+        try {
+            const respuesta = await fetch("index.php?route=finanzas/resumen&" + consulta, { signal: solicitud.signal });
+            if (!respuesta.ok) throw new Error("Respuesta HTTP " + respuesta.status);
+
+            const datos = await respuesta.json();
+            if (!datos.ok) throw new Error(datos.msg || "Resumen sin datos");
+            if (solicitud.signal.aborted) return;
+
+            updateFinanzasDom(datos);
+            periodoResumen.textContent = etiquetaPeriodoResumen(periodo);
+            estadoResumen.textContent = "Totales actualizados.";
+        } catch (error) {
+            if (solicitud.signal.aborted) return;
+            estadoResumen.classList.remove("visually-hidden");
+            estadoResumen.textContent = "No se pudieron actualizar los totales del periodo seleccionado.";
+            console.error("Error al actualizar finanzas:", error);
+        } finally {
+            if (solicitudResumen === solicitud) {
+                solicitudResumen = null;
+                botonResumen.disabled = false;
+            }
+        }
     }
 
-    // Exponer en window para el botón "Actualizar Totales" del panel
     window.actualizarResumenFinanzas = actualizarResumenFinanzas;
 
-    // Si existe la sección de finanzas o la de ingresos (operador), carga los totales al entrar
-    if (document.getElementById("finanzasContent")) {
-        // Administrador -> totales SOLO del día actual
-        actualizarResumenFinanzas("day");
-    }
-    if (document.getElementById("ingresosContent")) {
-        // Operador -> totales SOLO del día actual
-        actualizarResumenFinanzas("day");
-    }
+    if (resumenFinanciero) {
+        const seccion = resumenFinanciero.closest("#finanzasContent, #ingresosContent");
+        const pestanaResumen = qs("#resumenFinanzasTab", seccion);
+        const cargarAlMostrar = () => {
+            if (seccion.style.display === "none") return;
+            if (!pestanaResumen || pestanaResumen.classList.contains("active")) actualizarResumenFinanzas();
+        };
+        pestanaResumen?.addEventListener("shown.bs.tab", cargarAlMostrar);
+        const observadorResumen = new MutationObserver(cargarAlMostrar);
+        observadorResumen.observe(seccion, { attributes: true, attributeFilter: ["style"] });
+        botonResumen.addEventListener("click", actualizarResumenFinanzas);
+        if (formFiltroResumen) {
+            const tipoPeriodo = qs("#tipoPeriodoResumen", formFiltroResumen);
+            const camposPeriodo = qsa("[data-filtro-resumen]", formFiltroResumen);
+            const botonAplicar = qs("#aplicarFiltroResumen", formFiltroResumen);
+            const desde = qs("#desdeResumenFinanciero", formFiltroResumen);
+            const hasta = qs("#hastaResumenFinanciero", formFiltroResumen);
 
-    // Refrescar automáticamente cuando se muestre la sección (evita valores "en cero" o desactualizados)
-    const finanzasSection = document.getElementById("finanzasContent");
-    if (finanzasSection) {
-        const obsFin = new MutationObserver(() => {
-            if (finanzasSection.style.display !== "none") {
-                actualizarResumenFinanzas("day");
-            }
-        });
-        obsFin.observe(finanzasSection, { attributes: true, attributeFilter: ["style"] });
-    }
+            const mostrarCamposPeriodo = () => {
+                for (const grupo of camposPeriodo) {
+                    grupo.hidden = grupo.dataset.filtroResumen !== tipoPeriodo.value;
+                    qsa("input", grupo).forEach(campo => { campo.disabled = grupo.hidden; });
+                }
+                botonAplicar.hidden = tipoPeriodo.value === "hoy";
+            };
 
-    const ingresosSection = document.getElementById("ingresosContent");
-    if (ingresosSection) {
-        const obsIng = new MutationObserver(() => {
-            if (ingresosSection.style.display !== "none") {
-                actualizarResumenFinanzas("day");
-            }
-        });
-        obsIng.observe(ingresosSection, { attributes: true, attributeFilter: ["style"] });
+            formFiltroResumen.reset();
+            mostrarCamposPeriodo();
+            tipoPeriodo.addEventListener("change", () => {
+                mostrarCamposPeriodo();
+                if (tipoPeriodo.value === "hoy") {
+                    filtroResumen = { scope: "day" };
+                    actualizarResumenFinanzas();
+                }
+            });
+            desde.addEventListener("input", () => {
+                hasta.min = desde.value || "1000-01-01";
+            });
+            formFiltroResumen.addEventListener("submit", evento => {
+                evento.preventDefault();
+                if (tipoPeriodo.value === "hoy") return;
+                filtroResumen = Object.fromEntries(new FormData(formFiltroResumen));
+                actualizarResumenFinanzas();
+            });
+        }
+        cargarAlMostrar();
     }
 
 // ===========================================================
