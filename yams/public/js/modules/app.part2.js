@@ -8,34 +8,41 @@
     const tbody = document.getElementById("tablaIngresosExtras");
     if (!tbody) return;
 
-    if (!lista || !lista.length) {
-        tbody.innerHTML = `
-        <tr>
-            <td colspan="5" class="text-center text-muted">
-            No hay ingresos extras registrados.
-            </td>
-        </tr>`;
-        return;
+    // Se guarda la lista para llenar el modal al editar (ajuste 19)
+    extrasPorId = {};
+    (lista || []).forEach(item => { extrasPorId[item.id] = item; });
+
+    // Editar y eliminar solo para el Administrador (ajustes 14, 15 y 19)
+    const puedeModificar = window.YAMS_PUEDE_MODIFICAR === true;
+
+    // Se arma el HTML completo y se entrega a la tabla paginada (YamsTabla)
+    let html = "";
+    (lista || []).forEach(item => {
+        const id = parseInt(item.id, 10);
+        const forma = String(item.forma_pago ?? "");
+        const formaNormalizada = forma.trim().toLowerCase();
+        const claseForma = ["efectivo", "transferencia", "tarjeta"].includes(formaNormalizada)
+            ? " yams-forma-" + formaNormalizada
+            : "";
+        const acciones = puedeModificar
+            ? `<button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit-extra" data-id="${id}" title="Editar" aria-label="Editar"><i class="fa-solid fa-pen" aria-hidden="true"></i></button> ` +
+              `<button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-eliminar btn-delete-extra" data-id="${id}" title="Eliminar" aria-label="Eliminar"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>`
+            : `<span class="text-muted">—</span>`;
+        html += `<tr><td>${escaparHtml(item.evento)}</td><td>${escaparHtml(item.fecha)}</td>` +
+            `<td data-monto="${parseFloat(item.costo) || 0}">$${parseFloat(item.costo).toFixed(2)}</td>` +
+            `<td><span class="badge yams-forma${claseForma}">${escaparHtml(forma)}</span></td><td class="text-center text-nowrap">${acciones}</td></tr>`;
+    });
+
+    YamsTabla.reemplazarFilas(tbody.closest("table"), html, { buscador: false });
+    prepararFiltrosExtras();
     }
 
-    tbody.innerHTML = "";
-    lista.forEach(item => {
-        tbody.innerHTML += `
-        <tr>
-            <td>${item.evento}</td>
-            <td>${item.fecha}</td>
-            <td>$${parseFloat(item.costo).toFixed(2)}</td>
-            <td>${item.forma_pago || ""}</td> <!-- 🔹 AQUÍ SE MUESTRA -->
-            <td class="text-center">
-            <button type="button"
-                    class="btn btn-sm btn-outline-danger btn-delete-extra"
-                    data-id="${item.id}">
-                <i class="fas fa-trash"></i>
-            </button>
-            </td>
-        </tr>
-        `;
-    });
+    let extrasPorId = {};
+
+    function escaparHtml(v) {
+    return String(v ?? "").replace(/[&<>"']/g, c => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
     }
 
     // Carga la lista desde el servidor
@@ -61,8 +68,9 @@
 
     e.preventDefault();
     const data = new FormData(form);
+    const esEdicion = !!data.get("id"); // ajuste 19
 
-    fetch("index.php?route=finanzas/extrasStore", {
+    fetch(esEdicion ? "index.php?route=finanzas/extrasUpdate" : "index.php?route=finanzas/extrasStore", {
         method: "POST",
         body: data
     })
@@ -81,10 +89,11 @@
         // Limpiar formulario
         form.reset();
 
-        // Recargar tabla
+        // Recargar tabla y resumen
         cargarIngresosExtras();
+        if (typeof actualizarResumenFinanzas === "function") actualizarResumenFinanzas();
 
-        alert("Ingreso extra guardado ✅");
+        alert(esEdicion ? "Ingreso extra actualizado ✅" : "Ingreso extra guardado ✅");
         })
         .catch(err => {
         console.error("Error de red al guardar ingreso extra:", err);
@@ -115,8 +124,9 @@
             return;
         }
 
-        // Recargar tabla
+        // Recargar tabla y resumen
         cargarIngresosExtras();
+        if (typeof actualizarResumenFinanzas === "function") actualizarResumenFinanzas();
 
         alert("Ingreso extra eliminado ✅");
         })
@@ -124,6 +134,36 @@
         console.error("Error de red al eliminar ingreso extra:", err);
         alert("Error de conexión al eliminar ingreso extra ❌");
         });
+    });
+
+    // Editar ingreso extra desde Administración (ajuste 19): reutiliza el modal de alta
+    document.addEventListener("click", function (e) {
+    const btn = e.target.closest(".btn-edit-extra");
+    if (!btn) return;
+
+    const item = extrasPorId[btn.dataset.id];
+    const modalEl = document.getElementById("modalIngresoExtra");
+    const form = document.getElementById("formIngresoExtra");
+    if (!item || !modalEl || !form || !form.elements.id) return;
+
+    form.reset();
+    form.elements.id.value = item.id;
+    form.elements.evento.value = item.evento || "";
+    form.elements.fecha.value = (item.fecha || "").slice(0, 10);
+    form.elements.costo.value = item.costo;
+    form.elements.forma_pago.value = item.forma_pago || "Efectivo";
+
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+
+    // Al cerrar el modal vuelve a quedar como "Nuevo" (sin id)
+    document.addEventListener("hidden.bs.modal", function (e) {
+    if (e.target.id !== "modalIngresoExtra") return;
+    const form = document.getElementById("formIngresoExtra");
+    if (form) {
+        form.reset();
+        if (form.elements.id) form.elements.id.value = "";
+    }
     });
 
     // Cargar ingresos extras al entrar al dashboard (una sola vez)
@@ -145,6 +185,13 @@ window.showAddEspecialidadModal = function () {
     new bootstrap.Modal(document.getElementById("modalEspecialidad")).show();
 };
 
+function recargarEspecialidades() {
+    if (qs("#especialidadesContent")) {
+        localStorage.setItem("lastSection", "especialidades");
+    }
+    location.reload();
+}
+
 const formEspecialidad = document.getElementById("formEspecialidad");
 if (formEspecialidad) {
     formEspecialidad.addEventListener("submit", function (e) {
@@ -157,7 +204,7 @@ if (formEspecialidad) {
         .then(res => {
             if (res.ok) {
                 bootstrap.Modal.getInstance(document.getElementById("modalEspecialidad")).hide();
-                location.reload(); // recarga tabla
+                recargarEspecialidades();
             } else {
                 alert("Error al guardar especialidad");
             }
@@ -187,7 +234,7 @@ document.addEventListener("click", function(e) {
                 method: "POST", body: new URLSearchParams({ id })
             })
             .then(r => r.json())
-            .then(res => res.ok ? location.reload() : alert("Error al eliminar especialidad"));
+            .then(res => res.ok ? recargarEspecialidades() : alert("Error al eliminar especialidad"));
         }
     }
 });
@@ -449,7 +496,7 @@ if (formTipoClase) {
                     );
                     if (modal) modal.hide();
 
-                    // recarga tabla (como ya lo hacías)
+                    localStorage.setItem('lastSection', 'tipoClases');
                     location.reload();
                 } else {
                     alert("Error al guardar tipo de clase ❌");
@@ -494,198 +541,16 @@ document.addEventListener("click", function(e) {
                 body: new URLSearchParams({ id })
             })
             .then(r => r.json())
-            .then(res => res.ok ? location.reload() : alert("Error al eliminar tipo de clase ❌"));
+            .then(res => {
+                if (res.ok) {
+                    localStorage.setItem('lastSection', 'tipoClases');
+                    location.reload();
+                } else {
+                    alert("Error al eliminar tipo de clase ❌");
+                }
+            });
         }
     }
-});
-
-// ===========================================================
-// PAGOS: ABRIR MODAL BUSCAR CLIENTE SIN MODALES ANIDADOS
-// (evita que se cierre el modal padre o falle "a veces")
-// ===========================================================
-window.origenBusquedaCliente = window.origenBusquedaCliente || null;
-
-// ===========================================================
-// SELECCIONAR CLIENTE (mantiene abierto el modal de pago al volver)
-// ===========================================================
-document.addEventListener("click", function (e) {
-  const btn = e.target.closest(".seleccionar-cliente");
-  if (!btn) return;
-
-  const clienteId = btn.dataset.id;
-  const clienteNombre = btn.dataset.nombre;
-
-  // Determinar origen antes de cerrar el modal
-  const origen = window.origenBusquedaCliente || (
-    document.getElementById("modalEditPago").classList.contains("show")
-      ? "edit"
-      : "add"
-  );
-
-  // Obtener referencia segura al modal de clientes
-  const modalBuscarEl = document.getElementById("modalBuscarCliente");
-  let modalBuscar = bootstrap.Modal.getInstance(modalBuscarEl);
-  if (!modalBuscar) {
-    modalBuscar = new bootstrap.Modal(modalBuscarEl);
-  }
-
-  // Escucha ÚNICA: cuando termine de cerrarse, reabrimos el correcto
-  const handleHidden = function () {
-    modalBuscarEl.removeEventListener("hidden.bs.modal", handleHidden);
-
-    if (origen === "add") {
-      qs("#clienteId").value = clienteId;
-      qs("#clienteNombre").value = clienteNombre;
-      bootstrap.Modal.getOrCreateInstance(
-        document.getElementById("modalAddPago")
-      ).show();
-    } else if (origen === "edit") {
-      qs("#editPagoClienteId").value = clienteId;
-      qs("#editPagoClienteNombre").value = clienteNombre;
-      bootstrap.Modal.getOrCreateInstance(
-        document.getElementById("modalEditPago")
-      ).show();
-    }
-
-    // Efecto visual opcional
-    const field = origen === "add" ? qs("#clienteNombre") : qs("#editPagoClienteNombre");
-    field.classList.add("highlight-green");
-    setTimeout(() => field.classList.remove("highlight-green"), 1200);
-
-    window.origenBusquedaCliente = null;
-  };
-
-  modalBuscarEl.addEventListener("hidden.bs.modal", handleHidden, { once: true });
-
-  // Ahora sí, cerrar modal de clientes (forzado)
-  modalBuscar.hide();
-});
-
-// ===========================================================
-// BÚSQUEDA EN VIVO DE CLIENTES EN EL MODAL
-// ===========================================================
-document.addEventListener("keyup", function (e) {
-  const input = e.target.closest("#buscarClienteInput");
-  if (!input) return;
-
-  const filter = input.value.toLowerCase();
-  const filas = document.querySelectorAll("#clientesBody tr");
-
-  filas.forEach(row => {
-    const texto = row.innerText.toLowerCase();
-    row.style.display = texto.includes(filter) ? "" : "none";
-  });
-});
-
-// ===========================================================
-// ACTUALIZAR ESTADOS Y DÍAS RESTANTES (automático y sincronizado)
-// ===========================================================
-
-// ✅ Corrige el error de -1 día (interpreta fechas en hora local)
-// Convierte cadena "YYYY-MM-DD" a fecha local (medianoche)
-function toLocalDateOnly(str) {
-  if (!str) return null;
-  const [datePart] = String(str).trim().split(" ");
-  const [y, m, d] = datePart.split("-").map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
-
-// ===========================================================
-// CALCULAR DÍAS RESTANTES (sin horas, sin UTC)
-// ===========================================================
-function calcularDiasRestantes(fechaProximoStr) {
-  if (!fechaProximoStr) return 0;
-
-  // 🔹 Tomamos solo la parte de la fecha (ignoramos la hora)
-  const [anio, mes, dia] = fechaProximoStr.split(" ")[0].split("-").map(Number);
-
-  // 🔹 Creamos una fecha local sin zona horaria (medianoche)
-  const proximo = new Date(anio, mes - 1, dia);
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  proximo.setHours(0, 0, 0, 0);
-
-  // 🔹 Calculamos la diferencia en días enteros
-  const diffMs = proximo - hoy;
-  const diffDias = Math.round(diffMs / (1000 * 60 * 60 * 24));
-
-  return diffDias;
-}
-
-// ===========================================================
-// ACTUALIZAR ESTADOS Y DÍAS RESTANTES EN TIEMPO REAL
-// ===========================================================
-function actualizarEstadosPagos() {
-  const filas = document.querySelectorAll("#pagosContent table tbody tr");
-  if (!filas.length) return;
-
-  filas.forEach(row => {
-    const idPago = row.querySelector(".btn-edit-pago")?.dataset.id;
-    const fechaProximo = row.querySelector("td:nth-child(4)")?.textContent.trim();
-    const estadoCell = row.querySelector("td:nth-child(5)");
-    const diasCell = row.querySelector("td:nth-child(6)");
-    if (!idPago || !fechaProximo || !estadoCell || !diasCell) return;
-
-    const dias = calcularDiasRestantes(fechaProximo);
-    let nuevoEstado = "Pagado";
-
-    if (dias < 0) nuevoEstado = "Vencido";
-    else if (dias <= 5) nuevoEstado = "Por Vencer";
-
-    const estadoActual = estadoCell.textContent.trim();
-
-    // 🔄 Actualizar siempre los valores visibles
-    estadoCell.innerHTML = `
-      <span class="badge ${
-        nuevoEstado === "Pagado"
-          ? "bg-success"
-          : nuevoEstado === "Vencido"
-          ? "bg-danger"
-          : "bg-warning"
-      }">${nuevoEstado}</span>
-    `;
-
-    // Mostrar "Hoy vence" si quedan 0 días
-    diasCell.textContent = dias === 0 ? "Hoy vence" : `${dias} días`;
-    diasCell.className = dias < 0 ? "text-danger fw-bold" : "text-success fw-bold";
-
-    // ⚡ Solo sincronizar si cambió el estado en la base de datos
-    if (nuevoEstado !== estadoActual) {
-      fetch("index.php?route=pago/update", {
-        method: "POST",
-        body: new URLSearchParams({
-          id: idPago,
-          estado: nuevoEstado,
-          accion: "autoUpdateEstado"
-        })
-      })
-      .then(r => r.json())
-      .then(res => {
-        if (res.ok) {
-          console.log(`✅ Estado sincronizado (${idPago} → ${nuevoEstado})`);
-        } else {
-          console.warn(`⚠️ No se pudo actualizar estado del pago ID ${idPago}`);
-        }
-      })
-      .catch(err => console.error("❌ Error al sincronizar estado:", err));
-    }
-  });
-}
-
-// ===========================================================
-// AUTOEJECUCIÓN AL ABRIR SECCIÓN PAGOS
-// ===========================================================
-document.addEventListener("click", function (e) {
-  const link = e.target.closest(".nav-link");
-  if (link && link.getAttribute("onclick")?.includes("pagos")) {
-    setTimeout(actualizarEstadosPagos, 800);
-  }
-});
-
-document.addEventListener("DOMContentLoaded", function () {
-  if (document.querySelector("#pagosContent table")) {
-    setTimeout(actualizarEstadosPagos, 800);
-  }
 });
 
 // ===========================================================
@@ -734,7 +599,7 @@ document.addEventListener("keyup", function (e) {
   const filas = document.querySelectorAll("#clientesClaseBody tr");
 
   filas.forEach(row => {
-    const texto = row.innerText.toLowerCase();
+    const texto = row.textContent.toLowerCase(); // textContent: no recalcula diseño (ajuste 21)
     row.style.display = texto.includes(filter) ? "" : "none";
   });
 });
@@ -771,12 +636,8 @@ document.addEventListener("click", function (e) {
 });
 
 // =========================================
-// FINANZAS (COMPATIBILIDAD)
-// =========================================
-// En app.part1.js ya existe la lógica completa para actualizar TODAS las tarjetas
-// (incluyendo ingresos extra) y además soporta scope=day para Operador.
-// Aquí sólo nos aseguramos de refrescar cuando se muestre la sección Finanzas
-// sin duplicar funciones ni romper cuando el elemento no existe.
+// INGRESOS DIARIOS DEL MES
+// ===========================================
 
 async function cargarIngresosDiariosMesActual() {
   try {
@@ -904,20 +765,26 @@ function renderIngresosDiarios(data) {
 }
 
 
-// Ejecutar automáticamente cuando se muestre la sección Finanzas (solo Admin)
+// Actualizar la tabla visible en Ingresos de Administrador.
 document.addEventListener("DOMContentLoaded", () => {
   const finanzasSection = document.getElementById("finanzasContent");
-  if (!finanzasSection) return; // Si el usuario es Operador, esta sección no existe
+  if (!finanzasSection) return;
 
-  const observer = new MutationObserver(() => {
-    if (finanzasSection.style.display !== "none") {
-      if (typeof window.actualizarResumenFinanzas === "function") {
-        window.actualizarResumenFinanzas("month");
-      }
-      cargarIngresosDiariosMesActual();
+  const pestanaDiarios = document.getElementById("ingresosDiariosTab");
+  const pestanaExtras = document.getElementById("ingresosExtrasTab");
+  const actualizarTablaVisible = () => {
+    if (finanzasSection.style.display === "none") return;
+    if (pestanaDiarios.classList.contains("active")) cargarIngresosDiariosMesActual();
+    if (pestanaExtras.classList.contains("active") && window.jQuery?.fn?.DataTable?.isDataTable("#tablaExtras")) {
+      $("#tablaExtras").DataTable().columns.adjust();
     }
-  });
+  };
+
+  pestanaDiarios.addEventListener("shown.bs.tab", actualizarTablaVisible);
+  pestanaExtras.addEventListener("shown.bs.tab", actualizarTablaVisible);
+  const observer = new MutationObserver(actualizarTablaVisible);
   observer.observe(finanzasSection, { attributes: true, attributeFilter: ["style"] });
+  actualizarTablaVisible();
 });
 
 // =========================
@@ -934,66 +801,94 @@ document.addEventListener("keyup", function (e) {
 // FILTRO POR ESTADO EN PAGOS
 // =========================
 document.addEventListener("change", function (e) {
-  const select = e.target.closest("#filtroEstadoPago");
-  if (!select) return;
+  const control = e.target.closest("#filtroEstadoPago, #filtroFormaPago, #pagoDesde, #pagoHasta");
+  if (!control) return;
 
   aplicarFiltrosPagos();
 });
 
+document.addEventListener("click", function (e) {
+  if (!e.target.closest("#limpiarFiltrosPagos")) return;
+  ["buscarPagoInput", "filtroEstadoPago", "filtroFormaPago", "pagoDesde", "pagoHasta"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  aplicarFiltrosPagos();
+});
+
 // =========================
-// FUNCIÓN CENTRAL DE FILTROS
+// FUNCIÓN CENTRAL DE FILTROS (nombre + estado)
+// La tabla de pagos está paginada: se filtra con DataTables para
+// buscar en todos los registros y no solo en la página visible.
 // =========================
 function aplicarFiltrosPagos() {
-  const texto = (document.getElementById("buscarPagoInput")?.value || "").toLowerCase();
+  const tabla = document.getElementById("tablaPagos");
+  if (!tabla || !window.jQuery || !$.fn.DataTable.isDataTable(tabla)) return;
+
+  const texto = document.getElementById("buscarPagoInput")?.value || "";
   const estado = document.getElementById("filtroEstadoPago")?.value || "";
+  const forma = document.getElementById("filtroFormaPago")?.value || "";
 
-  const filas = document.querySelectorAll("#pagosContent table tbody tr");
-
-  filas.forEach(row => {
-    const nombre = (row.querySelector("td:nth-child(1)")?.textContent || "").toLowerCase();
-    const estadoCell = row.querySelector("td:nth-child(5)");
-    const estadoTexto = estadoCell ? estadoCell.textContent.trim() : "";
-
-    let visible = true;
-
-    if (texto && !nombre.includes(texto)) {
-      visible = false;
-    }
-
-    if (estado && estadoTexto !== estado) {
-      visible = false;
-    }
-
-    row.style.display = visible ? "" : "none";
-  });
+  const dt = $(tabla).DataTable();
+  dt.column(0).search(texto, false, true);
+  YamsTabla.buscarExacto(dt, 4, estado);
+  YamsTabla.buscarExacto(dt, 6, forma);
+  dt.draw(); // el rango de fechas (columna 2) se evalúa en cada dibujado
 }
 
+// =========================
+// PAGOS: TOTALES POR FORMA DE PAGO (ajuste 06)
+// Suma los pagos que pasan los filtros, en todas las páginas.
+// =========================
+const FORMAS_PAGO = ["Efectivo", "Tarjeta", "Transferencia"];
 
-// 🔁 Unifica nombre + estado
-function aplicarFiltrosPagos() {
-  const texto = (document.getElementById("buscarPagoInput")?.value || "").toLowerCase();
-  const estado = document.getElementById("filtroEstadoPago")?.value || "";
-
-  const filas = document.querySelectorAll("#pagosContent table tbody tr");
-
-  filas.forEach(row => {
-    const nombre = (row.querySelector("td:nth-child(1)")?.textContent || "").toLowerCase();
-    const estadoCell = row.querySelector("td:nth-child(5)");
-    const estadoTexto = estadoCell ? estadoCell.textContent.trim() : "";
-
-    let visible = true;
-
-    if (texto && !nombre.includes(texto)) {
-      visible = false;
-    }
-
-    if (estado && estadoTexto !== estado) {
-      visible = false;
-    }
-
-    row.style.display = visible ? "" : "none";
-  });
+function formatoMonedaMx(n) {
+  return Number(n || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 }
+
+function pintarTotales(contenedorId, filas, colMonto, colForma, etiqueta) {
+  const cont = document.getElementById(contenedorId);
+  if (!cont) return;
+
+  const sumas = { Efectivo: 0, Tarjeta: 0, Transferencia: 0, Otra: 0 };
+  let total = 0;
+  filas.forEach(tr => {
+    const monto = parseFloat(tr.cells[colMonto]?.dataset.monto || "0") || 0;
+    if (colForma !== null && colForma !== undefined) {
+      const forma = (tr.cells[colForma]?.textContent || "").trim();
+      sumas[FORMAS_PAGO.includes(forma) ? forma : "Otra"] += monto;
+    }
+    total += monto;
+  });
+
+  const chip = (clase, nombre, valor) =>
+    `<span class="yams-total yams-total-${clase}"><small>${nombre}</small><strong>${formatoMonedaMx(valor)}</strong></span>`;
+
+  // Tablas sin forma de pago (egresos): solo el total del resultado
+  if (colForma === null || colForma === undefined) {
+    cont.innerHTML = chip("total", `Total · ${filas.length.toLocaleString("es-MX")} ${etiqueta}`, total);
+    return;
+  }
+
+  cont.innerHTML =
+    chip("efectivo", "Efectivo", sumas.Efectivo) +
+    chip("tarjeta", "Tarjeta", sumas.Tarjeta) +
+    chip("transferencia", "Transferencia", sumas.Transferencia) +
+    (sumas.Otra ? chip("otra", "Sin forma", sumas.Otra) : "") +
+    chip("total", `Total · ${filas.length.toLocaleString("es-MX")} ${etiqueta}`, total);
+}
+
+function actualizarTotalesPagos() {
+  pintarTotales("totalesPagos", YamsTabla.filasFiltradas("#tablaPagos"), 1, 6, "pagos");
+}
+
+window.prepararFiltrosPagos = function () {
+  const tabla = document.getElementById("tablaPagos");
+  if (!tabla || !window.jQuery || !$.fn.DataTable.isDataTable(tabla)) return;
+  YamsTabla.rangoFechas(tabla, 2, "#pagoDesde", "#pagoHasta");
+  $(tabla).on("draw.dt", actualizarTotalesPagos);
+  actualizarTotalesPagos();
+};
 
 
 function marcarColumnaHoyIngresosDiarios() {
@@ -1037,54 +932,119 @@ function activarTooltips() {
   els.forEach(el => new bootstrap.Tooltip(el));
 }
 
-// ===========================================================
-// PAGOS – ABRIR BUSCAR CLIENTE (FIX DEFINITIVO)
-// ===========================================================
-document.addEventListener("click", function (e) {
-  const trigger = e.target.closest(
-    '#btnBuscarClienteAdd, #btnBuscarClienteEdit, [data-bs-target="#modalBuscarCliente"]'
-  );
-  if (!trigger) return;
+// =========================
+// BÚSQUEDA Y FILTROS DE CONSULTA (ingresos extra 07-08 y egresos 11-12)
+// Un solo componente para las dos tablas: buscador de texto, forma de pago
+// (opcional), rango de fechas, periodos rápidos, botón Limpiar y totales del
+// resultado. Cada tabla pasa sus ids y el número de sus columnas.
+// =========================
+function crearFiltrosTabla(cfg) {
+  const ids = [cfg.buscar, cfg.forma, cfg.desde, cfg.hasta, cfg.periodo].filter(Boolean);
+  const valor = id => (id && document.getElementById(id)?.value) || "";
+  const tablaLista = () => {
+    const t = document.getElementById(cfg.tabla);
+    return t && window.jQuery && $.fn.DataTable.isDataTable(t) ? t : null;
+  };
 
-  e.preventDefault();
-  e.stopPropagation();
-
-  const modalBuscarEl = document.getElementById("modalBuscarCliente");
-  const modalAddEl    = document.getElementById("modalAddPago");
-  const modalEditEl   = document.getElementById("modalEditPago");
-
-  if (!modalBuscarEl) {
-    console.warn("No existe modalBuscarCliente");
-    return;
+  function actualizarTotales() {
+    pintarTotales(cfg.totales, YamsTabla.filasFiltradas("#" + cfg.tabla), cfg.colMonto, cfg.colForma, cfg.etiqueta);
   }
 
-  const editShown = modalEditEl && modalEditEl.classList.contains("show");
-  const addShown  = modalAddEl  && modalAddEl.classList.contains("show");
+  function aplicar() {
+    const t = tablaLista();
+    if (!t) return;
+    const dt = $(t).DataTable();
+    dt.column(cfg.colTexto).search(valor(cfg.buscar), false, true);
+    if (cfg.forma) YamsTabla.buscarExacto(dt, cfg.colForma, valor(cfg.forma));
+    dt.draw();
+  }
 
-  // Guardar origen
-  window.origenBusquedaCliente = editShown ? "edit" : "add";
+  // Se llama cada vez que la tabla recibe filas; engancha los filtros una sola vez
+  function preparar() {
+    const t = tablaLista();
+    if (!t || t._yamsFiltros) {
+      actualizarTotales();
+      return;
+    }
+    t._yamsFiltros = true;
+    YamsTabla.rangoFechas(t, cfg.colFecha, "#" + cfg.desde, "#" + cfg.hasta);
+    $(t).on("draw.dt", actualizarTotales);
+    aplicar();
+  }
 
-  const modalBuscar = bootstrap.Modal.getOrCreateInstance(modalBuscarEl, {
-    backdrop: "static",
-    keyboard: true
+  document.addEventListener("input", function (e) {
+    if (cfg.buscar && e.target.id === cfg.buscar) aplicar();
   });
 
-  const modalPadreEl = editShown ? modalEditEl : (addShown ? modalAddEl : null);
+  document.addEventListener("change", function (e) {
+    const id = e.target.id;
+    if (!id || id === cfg.buscar || !ids.includes(id)) return;
 
-  if (!modalPadreEl) {
-    modalBuscar.show();
-    return;
+    const periodo = cfg.periodo && document.getElementById(cfg.periodo);
+    if (id === cfg.periodo) {
+      const rango = rangoDePeriodo(e.target.value);
+      if (rango) {
+        document.getElementById(cfg.desde).value = fechaLocalIso(rango[0]);
+        document.getElementById(cfg.hasta).value = fechaLocalIso(rango[1]);
+      }
+    } else if ((id === cfg.desde || id === cfg.hasta) && periodo) {
+      periodo.value = ""; // fechas a mano = periodo personalizado
+    }
+    aplicar();
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!cfg.limpiar || !e.target.closest("#" + cfg.limpiar)) return;
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    aplicar();
+  });
+
+  return { preparar, aplicar };
+}
+
+// Fechas en hora local (AAAA-MM-DD), no en UTC
+function fechaLocalIso(d) {
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function rangoDePeriodo(periodo) {
+  const hoy = new Date();
+  const y = hoy.getFullYear(), m = hoy.getMonth();
+  switch (periodo) {
+    case "hoy": return [hoy, hoy];
+    case "semana": {
+      const lunes = new Date(hoy);
+      lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+      const domingo = new Date(lunes);
+      domingo.setDate(lunes.getDate() + 6);
+      return [lunes, domingo];
+    }
+    case "mes": return [new Date(y, m, 1), new Date(y, m + 1, 0)];
+    case "mesAnterior": return [new Date(y, m - 1, 1), new Date(y, m, 0)];
+    case "anio": return [new Date(y, 0, 1), new Date(y, 11, 31)];
+    default: return null;
   }
+}
 
-  const modalPadre = bootstrap.Modal.getOrCreateInstance(modalPadreEl);
-  modalPadre.hide();
-
-  modalPadreEl.addEventListener(
-    "hidden.bs.modal",
-    function onHidden() {
-      modalPadreEl.removeEventListener("hidden.bs.modal", onHidden);
-      modalBuscar.show();
-    },
-    { once: true }
-  );
+// Ingresos extras · columnas: 0 Evento · 1 Fecha · 2 Costo · 3 Forma de pago · 4 Acciones
+const filtrosExtras = crearFiltrosTabla({
+  tabla: "tablaExtras", totales: "totalesExtras", etiqueta: "registros",
+  buscar: "buscarExtra", forma: "filtroFormaExtra", periodo: "extraPeriodo",
+  desde: "extraDesde", hasta: "extraHasta", limpiar: "limpiarFiltrosExtras",
+  colTexto: 0, colFecha: 1, colMonto: 2, colForma: 3
 });
+function prepararFiltrosExtras() { filtrosExtras.preparar(); }
+
+// Egresos · columnas: 0 Concepto · 1 Monto · 2 Fecha · 3 Acciones (sin forma de pago:
+// todos se registran en efectivo)
+const filtrosEgresos = crearFiltrosTabla({
+  tabla: "tablaEgresos", totales: "totalesEgresos", etiqueta: "egresos",
+  buscar: "buscarEgreso", forma: null, periodo: "egresoPeriodo",
+  desde: "egresoDesde", hasta: "egresoHasta", limpiar: "limpiarFiltrosEgresos",
+  colTexto: 0, colFecha: 2, colMonto: 1, colForma: null
+});
+window.prepararFiltrosEgresos = function () { filtrosEgresos.preparar(); };
