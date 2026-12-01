@@ -24,3 +24,11 @@ Actúa como especialista en mantenimiento de aplicaciones PHP. Trabaja en españ
 - Usa consultas parametrizadas con PDO para valores de entrada. Cuando varias escrituras deban completarse juntas, verifica si requieren una transacción.
 - Al finalizar, indica qué cambió, qué comprobaste y qué quedó pendiente de verificar.
 
+
+## Contexto persistente
+
+- Abre el [índice](.ai/INDEX.md) y aplica el [enrutador](.ai/CONTEXT_ROUTER.md). Elige los documentos del dominio, confirma símbolos en el código y amplía la búsqueda cuando haga falta. El código vigente tiene prioridad.
+- Aplica la [política de contexto](.ai/TOKEN_POLICY.md). Busca por símbolo, lee tramos relevantes y evita cargar automáticamente toda la documentación o las filas del respaldo.
+- Para tareas medianas o complejas, registra un plan en `.ai/plans/active/` según el [protocolo](.ai/maintenance/UPDATE_PROTOCOL.md). Espera autorización cuando la tarea la requiera y archiva el plan tras validarlo.
+- Usa Git en modo de lectura por defecto. Sigue la autorización de la tarea para staging, commits, push, merge, rebase y cambios de rama.
+- Al finalizar, valida según las reglas anteriores y revisa qué conocimiento cambió. Actualiza solo la documentación y el manifiesto afectados. Registra evidencia útil, conserva la incertidumbre y omite credenciales y datos personales.

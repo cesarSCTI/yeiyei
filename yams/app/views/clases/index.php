@@ -98,17 +98,16 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 
-<div class="d-flex justify-content-between mb-3">
-  <h2><i class="fas fa-swimming-pool"></i> Clases</h2>
-  <button class="btn btn-primary" onclick="showAddClaseModal()">
-    <i class="fas fa-plus"></i> Nueva Clase
-  </button>
-</div>
-
-<div class="card">
-  <div class="card-body">
+<div class="card yams-panel">
+  <div class="yams-panel-header">
+    <h2 class="yams-panel-title"><i class="fas fa-swimming-pool"></i>Clases</h2>
+    <button class="btn btn-primary btn-tabla-nuevo" onclick="showAddClaseModal()">
+      <i class="fas fa-plus"></i> Nueva Clase
+    </button>
+  </div>
+  <div class="card-body table-responsive">
     <table class="table table-hover">
-      <thead class="table-dark">
+      <thead>
         <tr>
           <th>ID</th>
           <th>Nombre</th>
@@ -132,10 +131,10 @@ document.addEventListener('DOMContentLoaded', function() {
           <td><?= $c["estado"] ?></td>
           <td>
             <?php if (yams_puede_modificar()): ?>
-            <button class="btn btn-sm btn-success btn-edit-clase" data-id="<?= $c['id'] ?>"><i class="fas fa-edit"></i></button>
-            <button class="btn btn-sm btn-danger btn-delete-clase" data-id="<?= $c['id'] ?>"><i class="fas fa-trash"></i></button>
+            <button class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit-clase" aria-label="Editar" data-id="<?= $c['id'] ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+            <button class="btn btn-sm btn-tabla-accion btn-tabla-eliminar btn-delete-clase" aria-label="Eliminar" data-id="<?= $c['id'] ?>"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
             <?php endif; ?>
-            <a href="index.php?route=clasealumno/index&clase_id=<?= $c['id'] ?>" class="btn btn-sm btn-info"><i class="fas fa-users"></i> Alumnos</a>
+            <a href="index.php?route=clasealumno/index&clase_id=<?= $c['id'] ?>" class="btn btn-sm btn-tabla-accion btn-tabla-alumnos"><i class="fas fa-users"></i> Alumnos</a>
           </td>
         </tr>
         <?php endforeach; ?>
@@ -145,43 +144,40 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- Modal Clase -->
-<div class="modal fade" id="modalClase" tabindex="-1">
-  <div class="modal-dialog">
+<div class="modal fade yams-modal-registro" id="modalClase" tabindex="-1"
+     aria-labelledby="modalClaseTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <form id="formClase">
         <div class="modal-header">
-          <h5 class="modal-title">Clase</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <span class="yams-modal-icono" aria-hidden="true"><i class="fas fa-calendar-days"></i></span>
+          <h2 class="modal-title" id="modalClaseTitulo" data-titulo-alta="Agregar clase" data-titulo-edicion="Editar clase">Agregar clase</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
         <div class="modal-body">
           <input type="hidden" name="id" id="claseId">
-          <!--<div class="mb-3">
-            <label>Nombre</label>
-            <input type="text" name="nombre" id="claseNombre" class="form-control" required>
-          </div>-->
           <div class="mb-3">
-            <label>Cliente (Alumno)</label>
+            <label for="claseNombre">Cliente (Alumno)</label>
             <div class="input-group">
               <input type="hidden" name="cliente_id" id="claseClienteId">
-              <!--<input type="text" id="claseClienteNombre" class="form-control" placeholder="Selecciona un cliente..." readonly required>-->
               <input type="text" id="claseNombre" name="nombre" class="form-control" placeholder="Selecciona un cliente..." readonly required>
-              <button type="button" id="btnBuscarClienteClase" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalBuscarClienteClase">
-                <i class="fas fa-search"></i>
+              <button type="button" id="btnBuscarClienteClase" aria-label="Buscar cliente" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalBuscarClienteClase">
+                <i class="fas fa-search" aria-hidden="true"></i>
               </button>
             </div>
           </div>
 
           <div class="mb-3">
-            <label>Categoría</label>
-            <select name="categoria" id="claseCategoria" class="form-control">
+            <label for="claseCategoria">Categoría</label>
+            <select name="categoria" id="claseCategoria" class="form-select">
               <option value="Adulto">Adulto</option>
               <option value="Adolescente">Adolescente</option>
               <option value="Niño">Niño</option>
             </select>
           </div>
           <div class="mb-3">
-            <label>Instructor</label>
-            <select name="instructor_id" id="claseInstructor" class="form-control">
+            <label for="claseInstructor">Instructor</label>
+            <select name="instructor_id" id="claseInstructor" class="form-select">
               <?php foreach($instructores as $i): ?>
                 <option value="<?= $i['id'] ?>"><?= $i['nombre'] ?></option>
               <?php endforeach; ?>
@@ -189,8 +185,8 @@ document.addEventListener('DOMContentLoaded', function() {
           </div>
           <!-- ✅ Nuevo bloque de selección de días -->
           <div class="mb-3">
-            <label>Días</label>
-            <div id="diasCheckboxes" class="border rounded p-2">
+            <div class="yams-modal-subtitulo" id="claseDiasTitulo">Días</div>
+            <div id="diasCheckboxes" class="yams-modal-dias" role="group" aria-labelledby="claseDiasTitulo">
               <div class="form-check form-check-inline">
                 <input class="form-check-input" type="checkbox" name="dias[]" value="Lunes" id="diaLunes">
                 <label class="form-check-label" for="diaLunes">Lunes</label>
@@ -218,53 +214,56 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
           </div>
 
-<div class="mb-3 mt-4">
-  <label class="fw-bold">Horario por día (opcional)</label>
-  <small class="form-text text-muted d-block mb-2">
-    Si llenas estos campos, cada día tendrá su propio horario.
-    Si los dejas vacíos, se utilizará el horario general de arriba.
-  </small>
+          <div class="mb-3" role="group" aria-labelledby="claseHorarioTitulo">
+            <h3 class="yams-modal-subtitulo" id="claseHorarioTitulo">Horario por día (opcional)</h3>
+            <small class="form-text text-muted d-block mb-2">
+              Si llenas estos campos, cada día tendrá su propio horario.
+              Si los dejas vacíos, se utilizará el horario general.
+            </small>
 
-  <?php
-    $diasSemana = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-  ?>
+            <?php
+              $diasSemana = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+            ?>
 
-  <?php foreach ($diasSemana as $dia): ?>
-    <div class="row align-items-center mb-2">
-      <div class="col-4">
-        <span><?= $dia ?></span>
-      </div>
-      <div class="col-4">
-        <input 
-          type="time" 
-          class="form-control form-control-sm" 
-          name="hora_inicio[<?= $dia ?>]" 
-          placeholder="Inicio">
-      </div>
-      <div class="col-4">
-        <input 
-          type="time" 
-          class="form-control form-control-sm" 
-          name="hora_fin[<?= $dia ?>]" 
-          placeholder="Fin">
-      </div>
-    </div>
-  <?php endforeach; ?>
-</div>
-
-
+            <div class="yams-modal-horario yams-modal-horario-encabezado" aria-hidden="true">
+              <span>Día</span>
+              <span>Inicio</span>
+              <span>Fin</span>
+            </div>
+            <?php foreach ($diasSemana as $dia): ?>
+              <div class="yams-modal-horario">
+                <div>
+                  <span><?= $dia ?></span>
+                </div>
+                <div>
+                  <input
+                    type="time"
+                    class="form-control form-control-sm"
+                    name="hora_inicio[<?= $dia ?>]"
+                    placeholder="Inicio" aria-label="Inicio del <?= $dia ?>">
+                </div>
+                <div>
+                  <input
+                    type="time"
+                    class="form-control form-control-sm"
+                    name="hora_fin[<?= $dia ?>]"
+                    placeholder="Fin" aria-label="Fin del <?= $dia ?>">
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
 
           <div class="mb-3">
-            <label>Hora Inicio</label>
+            <label for="claseInicio">Hora de inicio</label>
             <input type="time" name="hora_inicio" id="claseInicio" class="form-control">
           </div>
           <div class="mb-3">
-            <label>Hora Fin</label>
+            <label for="claseFin">Hora de fin</label>
             <input type="time" name="hora_fin" id="claseFin" class="form-control">
           </div>
           <div class="mb-3">
-            <label>Estado</label>
-            <select name="estado" id="claseEstado" class="form-control">
+            <label for="claseEstado">Estado</label>
+            <select name="estado" id="claseEstado" class="form-select">
               <option value="Activa">Activa</option>
               <option value="Cancelada">Cancelada</option>
               <option value="Reprogramada">Reprogramada</option>
@@ -293,8 +292,9 @@ document.addEventListener('DOMContentLoaded', function() {
           <input type="text" id="buscarClienteClaseInput" class="form-control" placeholder="Buscar por nombre o teléfono...">
         </div>
 
-        <table class="table table-striped" id="tablaClientesClase">
-          <thead class="table-dark">
+        <div class="table-responsive">
+        <table class="table table-hover" id="tablaClientesClase">
+          <thead>
             <tr>
               <th>ID</th>
               <th>Nombre</th>
@@ -305,10 +305,11 @@ document.addEventListener('DOMContentLoaded', function() {
           </thead>
           <tbody id="clientesClaseBody">
             <?php foreach ($clientes as $c): $nombre = htmlspecialchars($c['nombre'] ?? ''); // filas compactas (ajuste 21) ?>
-<tr><td><?= (int)$c['id'] ?></td><td><?= $nombre ?></td><td><?= htmlspecialchars($c['telefono'] ?? '') ?></td><td><?= htmlspecialchars($c['tipo_clase'] ?? '') ?></td><td><button type="button" class="btn btn-sm btn-primary seleccionar-cliente-clase" data-id="<?= (int)$c['id'] ?>" data-nombre="<?= $nombre ?>"><i class="fas fa-check"></i> Seleccionar</button></td></tr>
+<tr><td><?= (int)$c['id'] ?></td><td><?= $nombre ?></td><td><?= htmlspecialchars($c['telefono'] ?? '') ?></td><td><?= htmlspecialchars($c['tipo_clase'] ?? '') ?></td><td><button type="button" class="btn btn-sm btn-tabla-accion btn-tabla-seleccionar seleccionar-cliente-clase" data-id="<?= (int)$c['id'] ?>" data-nombre="<?= $nombre ?>"><i class="fas fa-check"></i> Seleccionar</button></td></tr>
             <?php endforeach; ?>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>

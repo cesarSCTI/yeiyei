@@ -73,6 +73,27 @@ class Cliente {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public static function buscarParaPago(string $busqueda): array {
+        $pdo = DB::pdo();
+        $nombre = strtr($busqueda, ['!' => '!!', '%' => '!%', '_' => '!_']);
+        $telefono = preg_match('/^[0-9+(). -]+$/', $busqueda)
+            ? preg_replace('/[^0-9]/', '', $busqueda)
+            : '';
+
+        $sql = "SELECT id, nombre, telefono
+                FROM clientes
+                WHERE nombre LIKE :nombre ESCAPE '!'";
+        $params = ['nombre' => "%$nombre%"];
+        if (strlen($telefono) >= 2) {
+            $sql .= " OR REGEXP_REPLACE(telefono, '[^0-9]', '') LIKE :telefono";
+            $params['telefono'] = "%$telefono%";
+        }
+
+        $stmt = $pdo->prepare($sql . " ORDER BY nombre, id LIMIT 20");
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     // Crear cliente nuevo
     public static function create($nombre, $telefono, $tipo_clase, $fecha_registro, $estado) {
         $pdo = DB::pdo();

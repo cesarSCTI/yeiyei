@@ -1,9 +1,7 @@
-<h2 class="yams-page-title"><i class="fas fa-user-cog me-2"></i>Usuarios</h2>
-
 <div class="card yams-panel">
   <div class="yams-panel-header">
-    <h5 class="yams-panel-title"><i class="fas fa-users-cog"></i>Usuarios del sistema</h5>
-    <button class="btn btn-primary" onclick="showAddUserModal()">
+    <h2 class="yams-panel-title"><i class="fas fa-users-cog"></i>Usuarios</h2>
+    <button class="btn btn-primary btn-tabla-nuevo" onclick="showAddUserModal()">
       <i class="fas fa-plus me-1"></i> Nuevo Usuario
     </button>
   </div>
@@ -31,8 +29,8 @@
                 <td><?= htmlspecialchars($u["role"]) ?></td>
                 <td><?= $u["created_at"] ?></td>
                 <td>
-                  <button class="btn btn-sm btn-success btn-edit-user" data-id="<?= $u['id'] ?>"><i class="fas fa-edit"></i></button>
-                  <button class="btn btn-sm btn-danger btn-delete-user" data-id="<?= $u['id'] ?>"><i class="fas fa-trash"></i></button>
+                  <button class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit-user" aria-label="Editar" data-id="<?= $u['id'] ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                  <button class="btn btn-sm btn-tabla-accion btn-tabla-eliminar btn-delete-user" aria-label="Eliminar" data-id="<?= $u['id'] ?>"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -49,38 +47,40 @@
 </div>
 
 <!-- Modal Usuario -->
-<div class="modal fade" id="modalUser" tabindex="-1">
-  <div class="modal-dialog">
+<div class="modal fade yams-modal-registro" id="modalUser" tabindex="-1"
+     aria-labelledby="modalUserTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <form id="formUser">
         <div class="modal-header">
-          <h5 class="modal-title">Usuario</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <span class="yams-modal-icono" aria-hidden="true"><i class="fas fa-user-gear"></i></span>
+          <h2 class="modal-title" id="modalUserTitulo" data-titulo-alta="Agregar usuario" data-titulo-edicion="Editar usuario">Agregar usuario</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
         <div class="modal-body">
           <input type="hidden" name="id" id="userId">
           <div class="mb-3">
-            <label>Usuario</label>
+            <label for="userUsername">Usuario</label>
             <input type="text" name="username" id="userUsername" class="form-control" required>
           </div>
           <div class="mb-3">
-            <label>Contraseña</label>
+            <label for="userPassword">Contraseña</label>
             <input type="password" name="password" id="userPassword" class="form-control">
           </div>
           <div class="mb-3">
-            <label>Nombre</label>
+            <label for="userName">Nombre</label>
             <input type="text" name="name" id="userName" class="form-control" required>
           </div>
           <div class="mb-3">
-            <label>Rol</label>
-            <select name="role" id="userRole" class="form-control">
+            <label for="userRole">Rol</label>
+            <select name="role" id="userRole" class="form-select">
               <option value="Operador">Operador</option>
               <option value="Administrador">Administrador</option>
             </select>
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
           <button class="btn btn-primary" type="submit">Guardar</button>
         </div>
       </form>

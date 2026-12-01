@@ -9,6 +9,9 @@ services:
       DB_USER: yams
       DB_PASS: ${DB_PASSWORD:-yams-local-dev}
 
+    volumes:
+      - web_sessions:/var/lib/yams/sessions
+
   db:
     image: mariadb:11.4
     environment:
@@ -36,5 +39,6 @@ services:
       UPLOAD_LIMIT: 16M
 
 volumes:
+  web_sessions:
   db_data:
 

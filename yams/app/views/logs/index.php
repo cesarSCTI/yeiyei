@@ -1,9 +1,11 @@
 <div class="container-fluid p-3">
-  <h2><i class="fas fa-history me-2"></i> Bitácora de Movimientos</h2>
-  <div class="card mt-3">
-    <div class="card-body">
-      <table class="table table-striped">
-        <thead class="table-dark">
+  <div class="card yams-panel">
+    <div class="yams-panel-header">
+      <h2 class="yams-panel-title"><i class="fas fa-history"></i>Bitácora de Movimientos</h2>
+    </div>
+    <div class="card-body table-responsive">
+      <table class="table table-hover">
+        <thead>
           <tr>
             <th>ID</th>
             <th>Usuario</th>

@@ -1,35 +1,40 @@
 :root {
-    --primary-blue: #0066cc;
-    --secondary-blue: #4d9fff;
-    --light-blue: #e6f3ff;
-    --dark-blue: #003d7a;
-    --wave-color: rgba(77, 159, 255, 0.1);
+    --yams-primario: #0d47a1;
+    --yams-secundario: #1976d2;
+    --yams-acento: #00b8d9;
+    --yams-aqua: #e0f7fa;
+    --yams-superficie: #f5f7fa;
+    --yams-blanco: #fff;
+    --yams-exito: #2e7d32;
+    --yams-advertencia: #f9a825;
+    --yams-error: #d32f2f;
+    --yams-info: #7e57c2;
+    --yams-tinta: #102747;
+    --yams-texto-secundario: #526279;
+    --yams-borde: #d5dfeb;
+    --yams-control-h: 40px;
+    --yams-radius: 10px;
+    --bs-primary-rgb: 13, 71, 161;
+    --bs-success-rgb: 46, 125, 50;
+    --bs-danger-rgb: 211, 47, 47;
+    --bs-info-rgb: 126, 87, 194;
+    --bs-warning-rgb: 249, 168, 37;
 }
 
 body {
-    background: linear-gradient(135deg, var(--light-blue) 0%, #ffffff 100%);
+    --bs-body-color: var(--yams-tinta);
+    --bs-body-bg: var(--yams-superficie);
     min-height: 100vh;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: Inter, "Segoe UI", sans-serif;
 }
 
-.wave-background {
-    background-image: 
-        radial-gradient(circle at 20% 50%, var(--wave-color) 0%, transparent 50%),
-        radial-gradient(circle at 80% 20%, var(--wave-color) 0%, transparent 50%),
-        radial-gradient(circle at 40% 80%, var(--wave-color) 0%, transparent 50%);
-}
-
-.navbar {
-    background: linear-gradient(90deg, var(--primary-blue), var(--secondary-blue)) !important;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-}
-
-.navbar-brand {
-    font-weight: bold;
-    font-size: 1.5rem;
+body.wave-background {
+    background-image: radial-gradient(ellipse at top right, var(--yams-aqua), transparent 55%);
+    background-attachment: fixed;
 }
 
 .card {
+    --bs-card-bg: var(--yams-blanco);
     border: none;
     border-radius: 15px;
     box-shadow: 0 8px 25px rgba(0,0,0,0.1);
@@ -41,18 +46,37 @@ body {
     box-shadow: 0 15px 35px rgba(0,0,0,0.15);
 }
 
-.btn-primary {
-    background: linear-gradient(45deg, var(--primary-blue), var(--secondary-blue));
-    border: none;
-    border-radius: 25px;
-    padding: 12px 30px;
-    font-weight: 500;
-    transition: all 0.3s ease;
+.form-control,
+.form-select {
+    --bs-body-bg: var(--yams-blanco);
+    border-color: var(--yams-borde);
 }
 
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0,102,204,0.4);
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--yams-secundario);
+    box-shadow: 0 0 0 0.2rem rgb(var(--bs-primary-rgb) / 18%);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--yams-primario);
+    --bs-btn-border-color: var(--yams-primario);
+    --bs-btn-hover-bg: #093b88;
+    --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+    --bs-btn-active-bg: #092e66;
+    --bs-btn-active-border-color: var(--bs-btn-active-bg);
+    --bs-btn-disabled-bg: var(--yams-primario);
+    --bs-btn-disabled-border-color: var(--yams-primario);
+    font-weight: 600;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--yams-primario);
+    --bs-btn-border-color: var(--yams-primario);
+    --bs-btn-hover-bg: var(--yams-primario);
+    --bs-btn-hover-border-color: var(--yams-primario);
+    --bs-btn-active-bg: var(--yams-primario);
+    --bs-btn-active-border-color: var(--yams-primario);
 }
 
 .login-container {
@@ -66,23 +90,8 @@ body {
 }
 
 .stats-card {
-    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    background: linear-gradient(135deg, var(--yams-primario), var(--yams-secundario));
     color: white;
-}
-
-.payment-expired {
-    background-color: #ffebee !important;
-    border-left: 5px solid #f44336;
-}
-
-.payment-due-soon {
-    background-color: #fff3e0 !important;
-    border-left: 5px solid #ff9800;
-}
-
-.payment-current {
-    background-color: #e8f5e8 !important;
-    border-left: 5px solid #4caf50;
 }
 
 .table-container {
@@ -91,9 +100,8 @@ body {
     overflow: hidden;
 }
 
-.swimming-icon {
-    color: var(--secondary-blue);
-    font-size: 3rem;
+.login-logo {
+    border-radius: var(--yams-radius);
     margin-bottom: 1rem;
 }
 
@@ -105,13 +113,46 @@ body {
 .animate-number {
     font-size: 2.5rem;
     font-weight: bold;
-    color: var(--primary-blue);
+    color: var(--yams-primario);
 }
 
 .sidebar {
-    background: linear-gradient(180deg, var(--primary-blue), var(--dark-blue));
-    min-height: 100vh;
-    padding-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--yams-primario);
+}
+
+.sidebar-brand,
+.sidebar-logout {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    color: white;
+    font-size: 0.875rem;
+}
+
+.sidebar-brand {
+    min-height: 3.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    font-weight: 700;
+}
+
+.sidebar-logo {
+    flex: none;
+    border-radius: 0.45rem;
+}
+
+.sidebar-logout {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    text-decoration: none;
+}
+
+.sidebar-logout:hover,
+.sidebar-logout:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
 }
 
 .sidebar .nav-link {
@@ -129,8 +170,14 @@ body {
 }
 
 .sidebar .nav-link.active {
-    background: rgba(255,255,255,0.2);
+    background-color: var(--yams-secundario);
     color: white;
+}
+
+.sidebar .sidebar-submenu .nav-link {
+    padding-block: 0.5rem;
+    padding-inline-start: 2rem;
+    font-size: 0.875rem;
 }
 
 .content-area {
@@ -166,46 +213,6 @@ body {
     .dataTables_wrapper .dataTables_paginate .pagination { justify-content: center; }
 }
 
-
-/* =====================================================================
-   TEMA OXFORD + CONTROLES UNIFICADOS
-   El fondo se fija aquí para que no dependa del modo claro/oscuro
-   del sistema operativo de cada usuario.
-   ===================================================================== */
-:root {
-    --yams-oxford: #1b2330;
-    --yams-oxford-dark: #10151d;
-    --yams-text-on-dark: #f1f5f9;
-    --yams-muted-on-dark: #aab6c6;
-    --yams-accent-on-dark: #8cc4ff;
-    --yams-control-h: 40px;
-    --yams-radius: 10px;
-}
-
-html {
-    background-color: var(--yams-oxford-dark);
-}
-
-body.wave-background {
-    background-color: var(--yams-oxford);
-    background-image:
-        radial-gradient(circle at 20% 50%, var(--wave-color) 0%, transparent 50%),
-        radial-gradient(circle at 80% 20%, var(--wave-color) 0%, transparent 50%),
-        linear-gradient(160deg, var(--yams-oxford) 0%, var(--yams-oxford-dark) 100%);
-    background-attachment: fixed;
-}
-
-/* Texto que va directo sobre el fondo oxford (no dentro de tarjetas ni modales) */
-.content-area :is(h1, h2, h3, h4, h5, h6, p, label, small, .form-label,
-                  .dataTables_info, .dataTables_length, .dataTables_filter):not(.card *, .modal *) {
-    color: var(--yams-text-on-dark);
-}
-.content-area :is(h1, h2, h3, h4, h5, h6).text-primary:not(.card *, .modal *) {
-    color: var(--yams-accent-on-dark) !important;
-}
-.content-area .text-muted:not(.card *, .modal *) {
-    color: var(--yams-muted-on-dark) !important;
-}
 
 /* Barra de encabezado de cada sección: título + filtros + acción */
 .yams-toolbar {
@@ -288,15 +295,15 @@ body.wave-background {
 }
 
 /* =====================================================================
-   VERSIÓN B: PÁGINA = TÍTULO + PANELES (tarjeta con encabezado propio)
+   PANELES Y ENCABEZADOS DE SECCIÓN
    ===================================================================== */
 
-/* Título de página: igual en todas las secciones */
+/* Título general en vistas con varios paneles */
 .yams-page-title {
     margin: 0 0 1.25rem;
     font-size: 1.75rem;
     font-weight: 600;
-    color: var(--yams-text-on-dark);
+    color: var(--yams-tinta);
 }
 
 /* Panel: tarjeta blanca con encabezado (título + filtros + acción) */
@@ -316,20 +323,20 @@ body.wave-background {
     align-items: center;
     gap: 0.75rem 1rem;
     padding: 0.9rem 1.25rem;
-    background: #f7f9fc;
-    border-bottom: 1px solid #e3e8ef;
+    background: var(--yams-superficie);
+    border-bottom: 1px solid var(--yams-borde);
 }
 .yams-panel-title {
     margin: 0;
     font-size: 1.1rem;
     font-weight: 600;
-    color: #1b2330;
+    color: var(--yams-tinta);
     display: flex;
     align-items: center;
     gap: 0.5rem;
 }
 .yams-panel-title i {
-    color: var(--primary-blue);
+    color: var(--yams-primario);
 }
 .yams-panel-header label {
     margin: 0;
@@ -349,51 +356,522 @@ body.wave-background {
     padding: 1rem 1.25rem 1.25rem;
 }
 
-/* Subtítulo de grupo sobre el fondo (p. ej. "Ingresos extra" en Ingresos) */
-.yams-section-label {
-    margin: 0.5rem 0 1rem;
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: var(--yams-accent-on-dark);
+/* Pestañas de la vista Ingresos de Administrador */
+.finanzas-tabs {
+    width: fit-content;
+    max-width: 100%;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    padding: 0.25rem;
+    border: 1px solid var(--yams-primario);
+    border-radius: 0.625rem;
+    background-color: var(--yams-primario);
+    --bs-nav-link-color: #e0e8f2;
+    --bs-nav-link-hover-color: #fff;
+    --bs-nav-pills-link-active-color: var(--yams-primario);
+    --bs-nav-pills-link-active-bg: #f2f5f9;
 }
 
-/* Un solo estilo de encabezado de tabla en todo el sistema */
-.content-area .table > thead > tr > th {
-    background-color: #e8f1fc !important;
-    color: #0b3a75 !important;
-    box-shadow: none !important;
-    border-bottom: 1px solid #c9dcf3;
+.finanzas-tabs .nav-link {
+    flex: 1 1 auto;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.finanzas-tabs .nav-link:hover:not(.active) {
+    background-color: rgb(255 255 255 / 14%);
+}
+
+/* Resumen financiero */
+.resumen-financiero-periodo {
+    color: #526279;
+    font-size: 0.8125rem;
+}
+
+.resumen-financiero-controles,
+.resumen-financiero-filtros,
+.resumen-financiero-campo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+}
+
+.resumen-financiero-controles [hidden] {
+    display: none;
+}
+
+.resumen-financiero-campo label {
+    font-size: 0.8125rem;
+}
+
+.resumen-financiero-controles .form-select,
+.resumen-financiero-controles .form-control {
+    inline-size: auto;
+    min-inline-size: 9rem;
+    max-inline-size: 100%;
+}
+
+.resumen-financiero-actualizar {
+    --bs-btn-color: var(--yams-primario);
+    --bs-btn-border-color: #c7d7ec;
+    --bs-btn-hover-bg: var(--yams-aqua);
+    --bs-btn-hover-color: var(--yams-primario);
+    --bs-btn-hover-border-color: #b8cdf5;
+    white-space: nowrap;
+}
+
+.resumen-financiero-cifras {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr 1fr;
+    margin: 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.resumen-financiero-cifras > div {
+    min-width: 0;
+    padding: 1rem 1.25rem;
+}
+
+.resumen-financiero-cifras > div + div {
+    border-inline-start: 1px solid #e2e8f0;
+}
+
+.resumen-financiero-balance {
+    background-color: var(--yams-aqua);
+}
+
+.resumen-financiero-cifras dt {
+    color: #526279;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.resumen-financiero-cifras dd {
+    margin: 0.2rem 0 0;
+    color: #243247;
+    font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.resumen-financiero-balance dd {
+    color: var(--yams-primario);
+}
+
+.resumen-financiero-desglose {
+    padding: 0.75rem 1.25rem 1rem;
+}
+
+.resumen-financiero .table > caption {
+    padding-top: 0;
+    color: #243247;
+    font-weight: 600;
+}
+
+.resumen-financiero .table > thead > tr > th {
+    padding-block: 0.55rem;
+}
+
+.resumen-financiero .table :is(tbody, tfoot) td {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.resumen-financiero .table > tfoot {
+    border-top: 1px solid #e2e8f0;
+}
+
+.resumen-financiero .table :is(tfoot td, tbody td:last-child) {
+    font-weight: 600;
+}
+
+.resumen-financiero-estado:not(.visually-hidden) {
+    margin: 0;
+    padding: 0 1.25rem 0.75rem;
+    color: #8c3f46;
+}
+
+@media (max-width: 575.98px) {
+    .resumen-financiero-cifras {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .resumen-financiero-cifras > div,
+    .resumen-financiero-desglose {
+        padding: 0.75rem 0.9rem;
+    }
+
+    .resumen-financiero-balance {
+        grid-column: 1 / -1;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .resumen-financiero-cifras > div:nth-child(2) {
+        border-inline-start: 0;
+    }
+}
+
+/* Tablas y controles de los listados */
+.table,
+.dataTables_wrapper,
+.btn-tabla-nuevo {
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.table {
+    --bs-table-bg: var(--yams-blanco);
+    --bs-table-color: #243247;
+    --bs-table-border-color: #e6ebf2;
+    --bs-table-hover-bg: #cbf0f6;
+    --bs-table-hover-color: #18263a;
+    font-size: 0.875rem;
+}
+
+.table > thead > tr > th {
+    background-color: #e8eef6;
+    color: var(--yams-tinta);
+    box-shadow: none;
+    border-bottom-color: var(--yams-borde);
+    padding-block: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     white-space: nowrap;
 }
-.content-area .table > thead > tr > th.col-hoy {
-    background-color: #cfe2fa !important;
+
+.table > tbody > tr:nth-child(even) > td {
+    --bs-table-bg: var(--yams-aqua);
+}
+
+.table:not(.table-sm) > tbody > tr > td {
+    padding-block: 0.75rem;
+}
+
+.table > tbody:last-child > tr:last-child > td {
+    border-bottom-width: 0;
+}
+
+.table > tbody > tr > td[data-monto] {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.table.dataTable > tbody > tr > td[data-monto] {
+    padding-inline-end: 1.65rem;
+}
+
+.table .yams-forma {
+    padding: 0.2rem 0.55rem;
+    border: 1px solid #dfe6ee;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: inherit;
+}
+
+.table .yams-forma:empty {
+    display: none;
+}
+
+[data-estado-visual] {
+    --yams-estado-fondo: #e5edf5;
+    --yams-estado-texto: #3e526a;
+    --yams-estado-borde: #c8d7e7;
+}
+
+[data-estado-visual="Pagado"],
+[data-estado-visual="Activo"],
+.payment-current {
+    --yams-estado-fondo: #d7f2de;
+    --yams-estado-texto: #195a3a;
+    --yams-estado-borde: #a6d5b8;
+    --yams-estado-acento: var(--yams-exito);
+}
+
+[data-estado-visual="Por Vencer"],
+[data-estado-visual="Suspendido"],
+.payment-due-soon {
+    --yams-estado-fondo: #fff1d6;
+    --yams-estado-texto: #744600;
+    --yams-estado-borde: #e5bd64;
+    --yams-estado-acento: var(--yams-advertencia);
+}
+
+[data-estado-visual="Vencido"],
+.payment-expired {
+    --yams-estado-fondo: #fce2e2;
+    --yams-estado-texto: #8b2635;
+    --yams-estado-borde: #e3a2ab;
+    --yams-estado-acento: var(--yams-error);
+}
+
+.yams-estado {
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--yams-estado-borde);
+    border-radius: 0.375rem;
+    background-color: var(--yams-estado-fondo);
+    color: var(--yams-estado-texto);
+    font-weight: 600;
+    line-height: inherit;
+}
+
+.yams-dias-pago {
+    color: var(--yams-estado-texto);
+    font-variant-numeric: tabular-nums;
+}
+
+.table .yams-dias-pago {
+    --bs-table-color-state: var(--yams-estado-texto);
+}
+
+:is(.payment-expired, .payment-due-soon, .payment-current) > :first-child {
+    border-inline-start: 3px solid var(--yams-estado-acento);
+}
+
+.stats-card [data-estado-visual] {
+    color: var(--yams-estado-fondo);
+}
+
+#filtroPorCobrar .btn[data-estado-visual] {
+    --bs-btn-color: var(--yams-estado-texto);
+    --bs-btn-border-color: var(--yams-estado-acento);
+    --bs-btn-hover-color: var(--yams-estado-texto);
+    --bs-btn-hover-bg: var(--yams-estado-fondo);
+    --bs-btn-hover-border-color: var(--yams-estado-acento);
+    --bs-btn-active-color: var(--yams-estado-texto);
+    --bs-btn-active-bg: var(--yams-estado-fondo);
+    --bs-btn-active-border-color: var(--yams-estado-texto);
+}
+
+.tabla-ingresos-diarios {
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table.tabla-ingresos-diarios > thead > tr > th.col-hoy {
+    background-color: var(--yams-aqua);
+    box-shadow: inset 0 -2px var(--yams-acento);
+}
+
+.tabla-ingresos-diarios .col-semana {
+    --bs-table-bg: #f4f7fb;
+}
+
+.tabla-ingresos-diarios > tbody > tr > .td-hoy {
+    --bs-table-bg: #c9f0f6;
+}
+
+.tabla-ingresos-diarios .fecha-dia {
+    color: #526279;
+    font-size: 0.75rem;
+}
+
+.tabla-ingresos-diarios .monto-cero .monto-dia {
+    color: #65758b;
+    font-weight: 500;
+}
+
+.table .btn-tabla-accion {
+    --bs-btn-color: var(--yams-accion-texto, #fff);
+    --bs-btn-bg: var(--yams-accion-color);
+    --bs-btn-border-color: var(--bs-btn-bg);
+    --bs-btn-hover-color: var(--yams-accion-texto, #fff);
+    --bs-btn-hover-bg: var(--yams-accion-hover);
+    --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+    --bs-btn-active-color: var(--yams-accion-texto, #fff);
+    --bs-btn-active-bg: var(--yams-accion-hover);
+    --bs-btn-active-border-color: var(--bs-btn-active-bg);
+    --bs-btn-disabled-color: var(--yams-accion-texto, #fff);
+    --bs-btn-disabled-bg: var(--bs-btn-bg);
+    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
+    min-width: 2rem;
+}
+
+.table .btn-tabla-accion:focus-visible {
+    outline: 2px solid var(--yams-primario);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.btn-tabla-editar {
+    --yams-accion-color: var(--yams-secundario);
+    --yams-accion-hover: var(--yams-primario);
+}
+
+.btn-tabla-eliminar {
+    --yams-accion-color: var(--yams-error);
+    --yams-accion-hover: #a82222;
+}
+
+.btn-tabla-whatsapp {
+    --yams-accion-color: var(--yams-exito);
+    --yams-accion-hover: #205c24;
+}
+
+.btn-tabla-historial {
+    --yams-accion-color: var(--yams-info);
+    --yams-accion-hover: #614098;
+}
+
+.btn-tabla-horarios {
+    --yams-accion-texto: var(--yams-tinta);
+    --yams-accion-color: var(--yams-advertencia);
+    --yams-accion-hover: #ea9617;
+}
+
+.btn-tabla-alumnos {
+    --yams-accion-color: var(--yams-primario);
+    --yams-accion-hover: #093b88;
+}
+
+.btn-tabla-seleccionar {
+    --yams-accion-texto: var(--yams-tinta);
+    --yams-accion-color: var(--yams-acento);
+    --yams-accion-hover: #00a4c4;
+}
+
+.dataTables_wrapper .dataTables_info {
+    font-size: 0.8125rem;
+}
+
+:is(.card, .modal) .dataTables_wrapper .dataTables_info {
+    color: #475569;
+}
+
+.dataTables_wrapper .pagination {
+    --bs-pagination-color: #40516a;
+    --bs-pagination-border-color: #d9e2ec;
+    --bs-pagination-hover-color: var(--yams-secundario);
+    --bs-pagination-hover-bg: var(--yams-aqua);
+    --bs-pagination-hover-border-color: #b8dce5;
+    --bs-pagination-focus-color: var(--yams-secundario);
+    --bs-pagination-focus-bg: var(--yams-aqua);
+    --bs-pagination-active-bg: var(--yams-primario);
+    --bs-pagination-active-border-color: var(--yams-primario);
+    --bs-pagination-disabled-color: #65758b;
+    --bs-pagination-disabled-bg: #f4f6f9;
+    --bs-pagination-disabled-border-color: #e6ebf2;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.dataTables_wrapper .pagination .page-link {
+    min-width: 2.25rem;
+    margin: 0;
+    padding: 0.45rem 0.625rem;
+    border-radius: 0.5rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+}
+
+.btn.btn-primary.btn-tabla-nuevo {
+    --bs-btn-color: var(--yams-blanco);
+    --bs-btn-bg: var(--yams-acento);
+    --bs-btn-border-color: var(--yams-acento);
+    --bs-btn-hover-color: var(--yams-blanco);
+    --bs-btn-hover-bg: #00a4c4;
+    --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+    --bs-btn-active-color: var(--yams-blanco);
+    --bs-btn-active-bg: #009bb9;
+    --bs-btn-active-border-color: var(--bs-btn-active-bg);
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+}
+
+.btn-tabla-nuevo:focus-visible {
+    outline: 2px solid var(--yams-primario);
+    outline-offset: 2px;
+}
+
+/* Listados compactos de Administrador */
+.yams-tablas-admin .table {
+    --bs-table-border-color: #e9edf2;
+}
+
+.yams-tablas-admin .table > thead > tr > th {
+    padding-block: 0.6rem;
+}
+
+.yams-tablas-admin .table > tbody > tr > td {
+    vertical-align: middle;
+}
+
+.yams-tablas-admin .table:not(.table-sm) > tbody > tr > td {
+    padding-block: 0.45rem;
+}
+
+.yams-tablas-admin .table .yams-estado[data-estado-visual] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.22rem 0.6rem;
+    border: 0;
+    border-radius: 999px;
+    line-height: 1.25;
+}
+
+.yams-tablas-admin .table .yams-estado[data-estado-visual]::before {
+    content: "";
+    flex: 0 0 auto;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    border-radius: 50%;
+    background-color: currentColor;
 }
 
 /* Menú lateral: altura completa y fijo al hacer scroll (escritorio) */
-.col-md-3:has(> .sidebar) {
-    background: var(--dark-blue);
+.dashboard-sidebar {
+    background: var(--yams-primario);
 }
 @media (min-width: 768px) {
+    .dashboard-sidebar {
+        width: 11rem;
+    }
+
+    .dashboard-main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .content-area {
+        padding-inline: 1rem;
+    }
+
     .sidebar {
         position: sticky;
         top: 0;
         height: 100vh;
-        min-height: 0;
-        overflow-y: auto;
-        background: linear-gradient(180deg, var(--primary-blue), var(--dark-blue));
+        height: 100dvh;
+    }
+
+    .sidebar .nav {
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        overflow: hidden auto;
     }
 }
 /* En celular el menú no ocupa toda la pantalla */
 @media (max-width: 767.98px) {
-    .sidebar {
+    .sidebar-brand {
         min-height: 0;
-        padding: 0.5rem;
+        padding-block: 0.5rem;
     }
+
+    .sidebar-logout {
+        justify-content: flex-end;
+        padding-block: 0.5rem;
+    }
+
     .sidebar .nav {
         flex-direction: row !important;
-        flex-wrap: wrap;
         gap: 0.25rem;
+        padding-left: 0.5rem;
     }
     .sidebar .nav-link {
         padding: 8px 12px;
@@ -448,18 +926,18 @@ body.wave-background {
     flex-direction: column;
     padding: 0.4rem 0.85rem;
     border-radius: 10px;
-    border: 1px solid #e3e8ef;
-    background: #f7f9fc;
+    border: 1px solid var(--yams-borde);
+    background: var(--yams-superficie);
     line-height: 1.2;
     border-left-width: 4px;
 }
 .yams-total small { font-size: 0.75rem; color: #5b6676; }
-.yams-total strong { font-size: 1rem; color: #1b2330; white-space: nowrap; }
-.yams-total-efectivo      { border-left-color: #198754; }
-.yams-total-tarjeta       { border-left-color: #0d6efd; }
-.yams-total-transferencia { border-left-color: #6f42c1; }
+.yams-total strong { font-size: 1rem; color: var(--yams-tinta); white-space: nowrap; }
+.yams-total-efectivo      { border-left-color: var(--yams-exito); }
+.yams-total-tarjeta       { border-left-color: var(--yams-secundario); }
+.yams-total-transferencia { border-left-color: var(--yams-info); }
 .yams-total-otra          { border-left-color: #adb5bd; }
-.yams-total-total         { border-left-color: #1b2330; background: #eef3fa; margin-left: auto; }
+.yams-total-total         { border-left-color: var(--yams-tinta); background: #eef3fa; margin-left: auto; }
 
 .badge.yams-forma { font-weight: 600; background: #e9ecef; color: #343a40; }
 .badge.yams-forma-efectivo      { background: #d1e7dd; color: #0f5132; }
@@ -486,19 +964,13 @@ body.wave-background {
 /* Tableta: menú lateral más angosto para dejar espacio a las tablas */
 @media (min-width: 768px) and (max-width: 991.98px) {
     .sidebar .nav-link { padding: 12px 14px; font-size: 0.92rem; }
-    .content-area { padding: 1.25rem; }
-    .finance-cards h4 { font-size: 1.2rem; }
+    .content-area { padding-block: 1.25rem; }
 }
 
 /* Celular y tableta vertical */
 @media (max-width: 767.98px) {
-    /* Barra superior en una sola línea */
-    .navbar > .container-fluid { flex-wrap: nowrap; }
-    .navbar-brand { font-size: 1.15rem; margin-right: 0.5rem; }
-    .navbar .navbar-nav { flex-direction: row; }
-
-    /* Menú: una sola fila deslizable que se queda arriba al hacer scroll */
-    .col-md-3:has(> .sidebar) {
+    /* Menú fijo con una fila de opciones desplazable */
+    .dashboard-sidebar {
         position: sticky;
         top: 0;
         z-index: 1020;
@@ -510,6 +982,13 @@ body.wave-background {
         -webkit-overflow-scrolling: touch;
     }
     .sidebar .nav::-webkit-scrollbar { display: none; }
+    .sidebar-nav-group {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    .sidebar .sidebar-submenu .nav-link { padding-inline-start: 0.75rem; }
     .sidebar .nav-link { white-space: nowrap; flex: 0 0 auto; }
     .sidebar .nav-link:hover { transform: none; }
 
@@ -523,25 +1002,18 @@ body.wave-background {
 
 /* Celular: tarjetas de resumen de dos en dos en lugar de una por renglón */
 @media (max-width: 575.98px) {
-    #dashboardContent > .row:first-of-type > [class*="col-"],
-    .finance-cards > [class*="col-"] {
+    #dashboardContent > .row:first-of-type > [class*="col-"] {
         flex: 0 0 50%;
         max-width: 50%;
         padding-left: 6px;
         padding-right: 6px;
     }
-    #dashboardContent > .row:first-of-type,
-    .finance-cards { margin-left: -6px; margin-right: -6px; }
-    .finance-cards { margin-bottom: 0.75rem !important; }
+    #dashboardContent > .row:first-of-type { margin-left: -6px; margin-right: -6px; }
 
     .dashboard-stat { padding: 1rem 0.5rem; }
     .dashboard-stat i { font-size: 1.1rem; }
     .animate-number { font-size: 1.5rem; }
     .dashboard-stat p { font-size: 0.85rem; line-height: 1.2; }
-
-    .card-finanza .card-body { padding: 0.75rem 0.5rem; }
-    .card-finanza h6 { font-size: 0.8rem; margin-bottom: 0.25rem; }
-    .card-finanza h4 { font-size: 1.05rem; margin: 0; }
 
     /* Botón principal del panel a todo el ancho */
     .yams-panel-header > .btn { width: 100%; }
@@ -558,5 +1030,316 @@ body.wave-background {
         -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
         mask-image: linear-gradient(to right, #000 85%, transparent);
         padding-right: 1.5rem;
+    }
+}
+
+/* Color y tipografía compartidos por los modales */
+.modal {
+    --bs-modal-color: var(--yams-tinta);
+    --bs-modal-bg: #fff;
+    --bs-modal-border-color: var(--yams-borde);
+    --bs-modal-header-border-color: var(--yams-borde);
+    --bs-modal-footer-border-color: var(--yams-borde);
+    --yams-modal-cabecera: var(--yams-blanco);
+    --yams-modal-pie: var(--yams-superficie);
+    --yams-modal-acento: var(--yams-secundario);
+    --yams-modal-acento-fuerte: var(--yams-primario);
+    --yams-modal-acento-suave: var(--yams-aqua);
+    --yams-modal-borde-control: #8598b0;
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.modal .modal-header {
+    background-color: var(--yams-modal-cabecera);
+}
+
+.modal .modal-footer {
+    background-color: var(--yams-modal-pie);
+}
+
+.modal .modal-title {
+    color: var(--yams-modal-acento-fuerte);
+    font-weight: 700;
+}
+
+.modal .modal-header .btn-close:hover {
+    background-color: var(--yams-modal-acento-suave);
+    opacity: 1;
+}
+
+/* Distribución de los formularios de registro */
+.yams-modal-registro {
+    --bs-modal-width: 34rem;
+    --bs-modal-margin: clamp(0.5rem, 2vw, 1.25rem);
+    --bs-modal-border-radius: 1rem;
+    --yams-control-h: 2.75rem;
+    --yams-modal-espacio: clamp(1rem, 3vw, 1.5rem);
+}
+
+.yams-modal-registro .modal-dialog {
+    width: calc(100% - 2 * var(--bs-modal-margin));
+    margin: var(--bs-modal-margin) auto;
+}
+
+.yams-modal-registro .modal-lg {
+    --bs-modal-width: 43rem;
+}
+
+.yams-modal-registro .modal-content {
+    border-block-start: 4px solid var(--yams-acento);
+    box-shadow: 0 22px 54px rgb(15 23 42 / 30%);
+}
+
+/* Bootstrap desplaza el cuerpo mientras cabecera y acciones quedan a la vista. */
+.yams-modal-registro .modal-content > form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.yams-modal-registro .modal-header,
+.yams-modal-registro .modal-footer {
+    padding: 0.75rem var(--yams-modal-espacio);
+    gap: 0.75rem;
+}
+
+.yams-modal-registro .modal-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.25rem;
+    line-height: 1.25;
+}
+
+.yams-modal-icono {
+    display: grid;
+    flex: 0 0 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    color: var(--yams-modal-acento);
+    background: var(--yams-modal-acento-suave);
+    border-radius: var(--yams-radius);
+}
+
+.yams-modal-registro .modal-header .btn-close {
+    box-sizing: border-box;
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    opacity: 0.8;
+    border-radius: var(--yams-radius);
+}
+
+.yams-modal-registro .modal-body {
+    min-height: 0;
+    padding: var(--yams-modal-espacio);
+    scroll-padding-block: 0.75rem;
+}
+
+.yams-modal-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 1rem;
+}
+
+.yams-modal-campos > .yams-modal-ancho {
+    grid-column: 1 / -1;
+}
+
+.yams-modal-registro .modal-body label:not(.form-check-label),
+.yams-modal-registro .yams-modal-subtitulo {
+    display: block;
+    margin: 0 0 0.375rem;
+    color: var(--bs-modal-color);
+    font-size: 0.9375rem;
+    font-weight: 650;
+}
+
+.yams-modal-registro .modal-body :is(.form-control, .form-select) {
+    min-width: 0;
+    min-height: 2.75rem;
+    color: var(--bs-modal-color);
+    border-color: var(--yams-modal-borde-control);
+    border-radius: var(--yams-radius);
+    font-size: 1rem;
+}
+
+.yams-modal-registro .input-group > .form-control {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.yams-modal-registro textarea.form-control {
+    min-height: 5rem;
+}
+
+.yams-modal-registro .form-control::placeholder {
+    color: var(--yams-texto-secundario);
+}
+
+.yams-modal-registro :is(.form-select, .form-control):disabled,
+.yams-modal-registro .form-control[readonly] {
+    background-color: var(--yams-superficie);
+}
+
+.yams-modal-registro .form-text {
+    color: var(--yams-texto-secundario);
+}
+
+.yams-modal-registro .form-check-input {
+    border-color: var(--yams-modal-borde-control);
+}
+
+.yams-modal-registro .form-check-input:checked {
+    background-color: var(--yams-modal-acento);
+    border-color: var(--yams-modal-acento);
+}
+
+.yams-modal-registro :is(button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--yams-modal-acento);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.yams-modal-registro .list-group-item {
+    min-height: 2.75rem;
+}
+
+.yams-modal-registro .list-group-item:focus-visible {
+    outline-offset: -3px;
+    z-index: 1;
+}
+
+.yams-modal-estado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    color: var(--bs-modal-color);
+    background: var(--yams-modal-pie);
+    border: 1px solid var(--bs-modal-header-border-color);
+    border-radius: var(--yams-radius);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.yams-modal-dias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.875rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--bs-modal-header-border-color);
+    border-radius: var(--yams-radius);
+}
+
+.yams-modal-dias .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+}
+
+.yams-modal-dias .form-check-input {
+    margin-block-start: 0;
+}
+
+.yams-modal-registro .form-check-label {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+}
+
+.yams-modal-horario,
+.yams-horario-cliente {
+    display: grid;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.yams-modal-horario {
+    grid-template-columns: minmax(4.75rem, 0.8fr) repeat(2, minmax(0, 1fr));
+    margin-block-end: 0.5rem;
+}
+
+.yams-modal-horario-encabezado {
+    color: var(--yams-texto-secundario);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.yams-horario-cliente {
+    grid-template-columns: minmax(6.75rem, 0.85fr) minmax(0, 1fr);
+}
+
+.yams-horario-cliente .form-check-input {
+    margin-block-start: 0.875rem;
+}
+
+.yams-modal-registro .modal-footer > .btn {
+    margin: 0;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    font-weight: 600;
+    white-space: normal;
+}
+
+.modal .modal-footer > .btn-primary {
+    --bs-btn-bg: var(--yams-modal-acento);
+    --bs-btn-border-color: var(--yams-modal-acento);
+    --bs-btn-hover-bg: var(--yams-modal-acento-fuerte);
+    --bs-btn-hover-border-color: var(--yams-modal-acento-fuerte);
+    --bs-btn-active-bg: #092e66;
+    --bs-btn-active-border-color: #092e66;
+    background: var(--bs-btn-bg);
+    box-shadow: none;
+    transform: none;
+}
+
+.modal .modal-footer > .btn-primary:hover {
+    background: var(--bs-btn-hover-bg);
+}
+
+.modal .modal-footer > .btn-primary:active {
+    background: var(--bs-btn-active-bg);
+}
+
+.modal .modal-footer > .btn-secondary {
+    --bs-btn-color: var(--yams-primario);
+    --bs-btn-bg: var(--yams-superficie);
+    --bs-btn-border-color: var(--yams-modal-borde-control);
+    --bs-btn-hover-color: var(--yams-modal-acento-fuerte);
+    --bs-btn-hover-bg: var(--yams-modal-acento-suave);
+    --bs-btn-hover-border-color: var(--yams-modal-borde-control);
+    --bs-btn-active-color: #092e66;
+    --bs-btn-active-bg: #c9edf4;
+    --bs-btn-active-border-color: var(--yams-modal-borde-control);
+}
+
+@media (max-width: 575.98px) {
+    .yams-modal-campos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .yams-modal-registro .modal-footer > .btn {
+        flex: 1 1 7rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .yams-modal-horario {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .yams-modal-horario > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    .yams-modal-horario-encabezado > :first-child {
+        display: none;
     }
 }

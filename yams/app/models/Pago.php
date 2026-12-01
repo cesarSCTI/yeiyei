@@ -6,6 +6,7 @@ class Pago {
     // navegador fila por fila al abrir Pagos; ver sincronizarEstados()).
     private const ESTADO_SEGUN_FECHA_SQL = "
                 CASE
+                    WHEN estado = 'Pagado' AND DATE(fecha_pago) = CURDATE() THEN 'Pagado'
                     WHEN DATEDIFF(proximo_pago, CURDATE()) < 0 THEN 'Vencido'
                     WHEN DATEDIFF(proximo_pago, CURDATE()) <= 5 THEN 'Por Vencer'
                     ELSE 'Pagado'
@@ -57,14 +58,13 @@ class Pago {
         $pdo = DB::pdo();
         $stmt = $pdo->prepare("
             INSERT INTO pagos (cliente_id, monto, forma_pago, fecha_pago, proximo_pago, estado) 
-            VALUES (:cid, :m, :fp, NOW(), :p, :e)
+            VALUES (:cid, :m, :fp, NOW(), :p, 'Pagado')
         ");
         return $stmt->execute([
             'cid' => $data['cliente_id'],
             'm'   => $data['monto'],
             "fp"  => $data["forma_pago"],
-            'p'   => $data['proximo_pago'],
-            'e'   => $data['estado']
+            'p'   => $data['proximo_pago']
         ]);
     }
 
