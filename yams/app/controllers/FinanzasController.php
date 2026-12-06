@@ -8,7 +8,7 @@ require_once "app/core/DB.php";
 class FinanzasController extends Controller {
 
     /**
-     * Resumen general (para las tarjetas de Ingresos/Egresos/Balance)
+     * Resumen financiero de hoy, de un día, de un mes o de un rango
      * Ruta: index.php?route=finanzas/resumen
      */
     public function resumen() {
@@ -17,103 +17,77 @@ class FinanzasController extends Controller {
             exit;
         }
 
-        $db = DB::pdo();
+        $role = yams_rol();
+        $filtro = array_intersect_key($_GET, array_flip(['mes', 'fecha', 'desde', 'hasta']));
+        $desde = $hasta = null;
 
-        // Permite cambiar el periodo:
-        //  - por defecto: MES (como estaba)
-        //  - si scope=day: SOLO el día actual
-        // Nota: para roles Operador y Administrador, FORZAMOS el scope=day
-        //       para evitar que reciban datos mensuales por error.
-        $scope = $_GET["scope"] ?? "month";
-
-        $role = $_SESSION['user']['role'] ?? '';
-
-        // Ambos roles trabajan con datos del día
-        if (in_array($role, ['Operador', 'Administrador'])) {
-            $scope = 'day';
+        if ($filtro) {
+            $this->soloAdministrador();
+            $fechas = $this->fechasResumen($filtro);
+            if ($fechas === null) {
+                http_response_code(400);
+                $this->json(["ok" => false, "msg" => "El periodo de consulta no es válido."]);
+            }
+            [$desde, $hasta] = $fechas;
+        } elseif (!in_array($role, ['Operador', 'Administrador'], true) && ($_GET["scope"] ?? "month") !== "day") {
+            $inicioMes = new DateTimeImmutable('first day of this month');
+            $desde = $inicioMes->format('Y-m-01');
+            $hasta = $inicioMes->format('Y-m-t');
         }
 
-        if ($scope === "day") {
-            // Totales SOLO del día actual
-            $wherePagos   = "DATE(fecha_pago) = CURDATE()";
-            $whereExtras  = "DATE(fecha) = CURDATE()";
-            $whereEgresos = "DATE(fecha) = CURDATE()";
+        $parametrosPagos = [];
+        $parametrosFecha = [];
+        if ($desde !== null) {
+            $wherePagos = "fecha_pago >= :desde AND fecha_pago <= :hasta";
+            $whereFecha = "fecha >= :desde AND fecha <= :hasta";
+            $parametrosFecha = ["desde" => $desde, "hasta" => $hasta];
+            $parametrosPagos = ["desde" => $desde, "hasta" => $hasta . ' 23:59:59.999999'];
         } else {
-            // Totales acumulados del MES en curso (comportamiento original)
-            $wherePagos   = "MONTH(fecha_pago) = MONTH(CURDATE()) AND YEAR(fecha_pago) = YEAR(CURDATE())";
-            $whereExtras  = "MONTH(fecha) = MONTH(CURDATE()) AND YEAR(fecha) = YEAR(CURDATE())";
-            $whereEgresos = "MONTH(fecha) = MONTH(CURDATE()) AND YEAR(fecha) = YEAR(CURDATE())";
+            $wherePagos = "fecha_pago >= CURDATE() AND fecha_pago < CURDATE() + INTERVAL 1 DAY";
+            $whereFecha = "fecha = CURDATE()";
         }
 
-        // ========== INGRESOS (PAGOS) POR FORMA DE PAGO ==========
-        $ingresosEfectivo = $db->query("
-            SELECT IFNULL(SUM(monto), 0) AS total
+        $db = DB::pdo();
+        $stmtPagos = $db->prepare("
+            SELECT COALESCE(SUM(CASE WHEN forma_pago = 'Efectivo' THEN monto END), 0) AS efectivo,
+                   COALESCE(SUM(CASE WHEN forma_pago = 'Tarjeta' THEN monto END), 0) AS tarjeta,
+                   COALESCE(SUM(CASE WHEN forma_pago = 'Transferencia' THEN monto END), 0) AS transferencia
             FROM pagos
-            WHERE forma_pago = 'Efectivo'
-            AND {$wherePagos}
-        ")->fetch()['total'];
+            WHERE {$wherePagos}
+        ");
+        $stmtPagos->execute($parametrosPagos);
+        $pagos = $stmtPagos->fetch();
 
-        $ingresosTarjeta = $db->query("
-            SELECT IFNULL(SUM(monto), 0) AS total
-            FROM pagos
-            WHERE forma_pago = 'Tarjeta'
-            AND {$wherePagos}
-        ")->fetch()['total'];
-
-        $ingresosTransfer = $db->query("
-            SELECT IFNULL(SUM(monto), 0) AS total
-            FROM pagos
-            WHERE forma_pago = 'Transferencia'
-            AND {$wherePagos}
-        ")->fetch()['total'];
-
-        // ========== EGRESOS TOTALES ==========
-        $egresos = $db->query("
-            SELECT IFNULL(SUM(monto), 0) AS total
-            FROM egresos
-            WHERE {$whereEgresos}
-        ")->fetch()['total'];
-
-        // ========== INGRESOS EXTRA POR FORMA DE PAGO ==========
-        $extrasEfectivo = $db->query("
-            SELECT IFNULL(SUM(costo), 0) AS total
+        $stmtExtras = $db->prepare("
+            SELECT COALESCE(SUM(CASE WHEN forma_pago = 'Efectivo' THEN costo END), 0) AS efectivo,
+                   COALESCE(SUM(CASE WHEN forma_pago = 'Tarjeta' THEN costo END), 0) AS tarjeta,
+                   COALESCE(SUM(CASE WHEN forma_pago = 'Transferencia' THEN costo END), 0) AS transferencia
             FROM ingresos_extras
-            WHERE forma_pago = 'Efectivo'
-            AND {$whereExtras}
-        ")->fetch()['total'];
+            WHERE {$whereFecha}
+        ");
+        $stmtExtras->execute($parametrosFecha);
+        $extras = $stmtExtras->fetch();
 
-        $extrasTarjeta = $db->query("
-            SELECT IFNULL(SUM(costo), 0) AS total
-            FROM ingresos_extras
-            WHERE forma_pago = 'Tarjeta'
-            AND {$whereExtras}
-        ")->fetch()['total'];
+        $stmtEgresos = $db->prepare("SELECT COALESCE(SUM(monto), 0) FROM egresos WHERE {$whereFecha}");
+        $stmtEgresos->execute($parametrosFecha);
+        $egresos = (float)$stmtEgresos->fetchColumn();
 
-        $extrasTransfer = $db->query("
-            SELECT IFNULL(SUM(costo), 0) AS total
-            FROM ingresos_extras
-            WHERE forma_pago = 'Transferencia'
-            AND {$whereExtras}
-        ")->fetch()['total'];
-
-        $extrasTotal    = $extrasEfectivo + $extrasTarjeta + $extrasTransfer;
-
-        // ========== TOTALES GLOBALES ==========
-        $ingresosTotales = $ingresosEfectivo + $ingresosTarjeta + $ingresosTransfer + $extrasTotal;
-        $balance         = $ingresosTotales - $egresos;
+        $extrasTotal = array_sum($extras);
+        $ingresosTotales = array_sum($pagos) + $extrasTotal;
+        $balance = $ingresosTotales - $egresos;
 
         echo json_encode([
             "ok"                  => true,
 
             // Ingresos "normales" (pagos)
-            "efectivo"            => (float)$ingresosEfectivo,
-            "tarjeta"             => (float)$ingresosTarjeta,
-            "transferencia"       => (float)$ingresosTransfer,
+            "efectivo"            => (float)$pagos['efectivo'],
+            "tarjeta"             => (float)$pagos['tarjeta'],
+            "transferencia"       => (float)$pagos['transferencia'],
 
             // Ingresos EXTRA por forma de pago
-            "extra_efectivo"      => (float)$extrasEfectivo,
-            "extra_tarjeta"       => (float)$extrasTarjeta,
-            "extra_transferencia" => (float)$extrasTransfer,
+            "extra_efectivo"      => (float)$extras['efectivo'],
+            "extra_tarjeta"       => (float)$extras['tarjeta'],
+            "extra_transferencia" => (float)$extras['transferencia'],
             "extra_total"         => (float)$extrasTotal,
 
             // Totales globales
@@ -121,6 +95,38 @@ class FinanzasController extends Controller {
             "egresos"             => (float)$egresos,
             "balance"             => (float)$balance
         ]);
+    }
+
+    private function fechasResumen(array $filtro): ?array {
+        if (count($filtro) === 1 && isset($filtro['mes'])) {
+            $mes = $filtro['mes'];
+            if (!is_string($mes) || !preg_match('/\A[1-9][0-9]{3}-(0[1-9]|1[0-2])\z/', $mes)) {
+                return null;
+            }
+            $inicio = DateTimeImmutable::createFromFormat('!Y-m', $mes);
+            return [$inicio->format('Y-m-01'), $inicio->format('Y-m-t')];
+        }
+
+        if (count($filtro) === 1 && isset($filtro['fecha'])) {
+            $desde = $hasta = $filtro['fecha'];
+        } elseif (count($filtro) === 2 && isset($filtro['desde'], $filtro['hasta'])) {
+            $desde = $filtro['desde'];
+            $hasta = $filtro['hasta'];
+        } else {
+            return null;
+        }
+
+        foreach ([$desde, $hasta] as $fecha) {
+            if (!is_string($fecha) || !preg_match('/\A[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}\z/', $fecha)) {
+                return null;
+            }
+            $calendario = DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
+            if (!$calendario || $calendario->format('Y-m-d') !== $fecha) {
+                return null;
+            }
+        }
+
+        return $desde <= $hasta ? [$desde, $hasta] : null;
     }
 
     /**
@@ -176,10 +182,50 @@ class FinanzasController extends Controller {
     }
 
     /**
+     * Editar un ingreso extra, solo Administrador (ajuste 19)
+     * Ruta: index.php?route=finanzas/extrasUpdate
+     */
+    public function extrasUpdate() {
+        $this->soloAdministrador(); // ajustes 14 y 15
+
+        if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+            $this->json(["ok" => false, "msg" => "Método no permitido"]);
+        }
+
+        $id        = (int)($_POST["id"] ?? 0);
+        $evento    = trim($_POST["evento"]     ?? "");
+        $fecha     = trim($_POST["fecha"]      ?? "");
+        $costo     = trim($_POST["costo"]      ?? "");
+        $formaPago = trim($_POST["forma_pago"] ?? "");
+
+        $fechaValida = DateTime::createFromFormat("Y-m-d", $fecha);
+        if ($id <= 0 || $evento === "" || !$fechaValida || $fechaValida->format("Y-m-d") !== $fecha
+            || !is_numeric($costo) || (float)$costo < 0
+            || !in_array($formaPago, ["Efectivo", "Tarjeta", "Transferencia"], true)) {
+            $this->json(["ok" => false, "msg" => "Revisa los datos del ingreso extra"]);
+        }
+
+        if (!IngresoExtra::find($id)) {
+            $this->json(["ok" => false, "msg" => "El ingreso extra ya no existe"]);
+        }
+
+        $ok = IngresoExtra::update([
+            "id"         => $id,
+            "evento"     => $evento,
+            "fecha"      => $fecha,
+            "costo"      => $costo,
+            "forma_pago" => $formaPago
+        ]);
+
+        $this->json(["ok" => (bool)$ok, "ingreso" => $ok ? IngresoExtra::find($id) : null]);
+    }
+
+    /**
      * Eliminar un ingreso extra
      * Ruta: index.php?route=finanzas/extrasDelete
      */
     public function extrasDelete() {
+        $this->soloAdministrador(); // ajustes 14 y 15
         if (!isset($_SESSION["user"])) {
             echo json_encode(["ok" => false, "msg" => "No autorizado"]);
             exit;

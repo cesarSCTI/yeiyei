@@ -2,6 +2,32 @@
 require_once "app/core/DB.php";
 
 class Pago {
+    // Regla de estado de un pago según su próximo pago (antes la aplicaba el
+    // navegador fila por fila al abrir Pagos; ver sincronizarEstados()).
+    private const ESTADO_SEGUN_FECHA_SQL = "
+                CASE
+                    WHEN estado = 'Pagado' AND DATE(fecha_pago) = CURDATE() THEN 'Pagado'
+                    WHEN DATEDIFF(proximo_pago, CURDATE()) < 0 THEN 'Vencido'
+                    WHEN DATEDIFF(proximo_pago, CURDATE()) <= 5 THEN 'Por Vencer'
+                    ELSE 'Pagado'
+                END";
+
+    /**
+     * Pone al día el estado de los pagos en una sola consulta (ajuste 21).
+     * Sustituye al recálculo que hacía el navegador sobre miles de filas y a
+     * la petición que enviaba por cada pago que cambiaba. Solo escribe las
+     * filas cuyo estado ya no corresponde a la fecha.
+     */
+    public static function sincronizarEstados(): int {
+        $pdo = DB::pdo();
+        return $pdo->exec("
+            UPDATE pagos
+            SET estado = " . self::ESTADO_SEGUN_FECHA_SQL . "
+            WHERE proximo_pago IS NOT NULL
+              AND NOT (estado <=> " . self::ESTADO_SEGUN_FECHA_SQL . ")
+        ");
+    }
+
     // Obtener todos los pagos con el nombre del cliente
     public static function all() {
         $pdo = DB::pdo();
@@ -10,9 +36,11 @@ class Pago {
                 p.id,
                 p.cliente_id,
                 p.monto,
+                p.forma_pago,
                 DATE(p.fecha_pago) AS fecha_pago,
                 p.proximo_pago,
                 p.estado,
+                DATEDIFF(p.proximo_pago, CURDATE()) AS dias_restantes,
                 p.created_at,   
                 c.nombre AS cliente,
                 c.telefono  
@@ -30,14 +58,13 @@ class Pago {
         $pdo = DB::pdo();
         $stmt = $pdo->prepare("
             INSERT INTO pagos (cliente_id, monto, forma_pago, fecha_pago, proximo_pago, estado) 
-            VALUES (:cid, :m, :fp, NOW(), :p, :e)
+            VALUES (:cid, :m, :fp, NOW(), :p, 'Pagado')
         ");
         return $stmt->execute([
             'cid' => $data['cliente_id'],
             'm'   => $data['monto'],
             "fp"  => $data["forma_pago"],
-            'p'   => $data['proximo_pago'],
-            'e'   => $data['estado']
+            'p'   => $data['proximo_pago']
         ]);
     }
 

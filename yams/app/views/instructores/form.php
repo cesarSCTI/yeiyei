@@ -1,13 +1,13 @@
 <!-- Modal Instructor -->
-<div class="modal fade" id="instructorModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+<div class="modal fade yams-modal-registro" id="instructorModal" tabindex="-1"
+     aria-labelledby="instructorModalTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
 
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title">
-          <i class="fas fa-chalkboard-teacher me-2"></i> Instructor
-        </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      <div class="modal-header">
+        <span class="yams-modal-icono" aria-hidden="true"><i class="fas fa-chalkboard-user"></i></span>
+        <h2 class="modal-title" id="instructorModalTitulo" data-titulo-alta="Agregar instructor" data-titulo-edicion="Editar instructor">Agregar instructor</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
 
       <form id="formAddInstructor">
@@ -15,7 +15,7 @@
           <!-- Campo oculto para ID (solo en edición) -->
           <input type="hidden" id="instructorId" name="id">
 
-          <div class="row mb-3">
+          <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label for="nombreInstructor" class="form-label">Nombre</label>
               <input type="text" class="form-control" id="nombreInstructor" name="nombre" required>
@@ -26,10 +26,10 @@
             </div>
           </div>
 
-          <div class="row mb-3">  
+          <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label for="especialidadInstructor">Especialidad</label>
-              <select class="form-control" id="especialidadInstructor" name="especialidad" required>
+              <select class="form-select" id="especialidadInstructor" name="especialidad" required>
                   <option value="">-- Selecciona una especialidad --</option>
                   <?php foreach ($especialidades as $esp): ?>
                       <option value="<?= htmlspecialchars($esp['nombre']) ?>">
@@ -50,10 +50,10 @@
 
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-            <i class="fas fa-times me-1"></i> Cancelar
+            Cancelar
           </button>
           <button type="submit" class="btn btn-primary">
-            <i class="fas fa-save me-1"></i> Guardar
+            Guardar
           </button>
         </div>
       </form>

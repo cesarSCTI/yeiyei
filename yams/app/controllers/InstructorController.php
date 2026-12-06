@@ -1,6 +1,7 @@
 <?php
 require_once "app/core/Controller.php";
 require_once "app/models/Instructor.php";
+require_once "app/models/Especialidad.php";
 
 class InstructorController extends Controller {
 
@@ -14,7 +15,10 @@ class InstructorController extends Controller {
         $instructores = Instructor::all();
 
         // Pasar a la vista
-        $this->view("instructores/index", ["instructores" => $instructores]);
+        $this->view("instructores/index", [
+            "instructores" => $instructores,
+            "especialidades" => Especialidad::all(),
+        ]);
     }
 
     public function store() {
@@ -30,6 +34,7 @@ class InstructorController extends Controller {
     }
 
     public function update() {
+        $this->soloAdministrador(); // ajustes 14 y 15
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $id = $_POST["id"];
             $nombre = $_POST["nombre"];
@@ -43,6 +48,7 @@ class InstructorController extends Controller {
     }
 
     public function delete() {
+        $this->soloAdministrador(); // ajustes 14 y 15
         header('Content-Type: application/json; charset=utf-8');
 
         if ($_SERVER["REQUEST_METHOD"] !== "POST") {

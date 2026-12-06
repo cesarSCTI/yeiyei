@@ -3,7 +3,7 @@
         <div class="card login-card">
             <div class="card-body p-5">
                 <div class="text-center mb-4">
-                    <i class="fas fa-swimmer swimming-icon"></i>
+                    <img class="login-logo" src="<?= $yamsAsset('public/img/logo-yei-yei.png') ?>" alt="" width="128" height="128">
                     <h2 class="text-primary mb-0">Yei Yei Academy</h2>
                     <p class="text-muted">Sistema de Gestión</p>
                 </div>
@@ -20,9 +20,6 @@
                     <button type="submit" class="btn btn-primary w-100"><i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión</button>
                 </form>
                 <!-- /app/views/auth/login.php -->
-                <div class="text-center mt-3">
-                    <small class="text-muted">Demo: admin / admin</small>
-                </div>
             </div>
         </div>
     </div>
