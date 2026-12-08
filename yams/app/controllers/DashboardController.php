@@ -88,6 +88,11 @@ class DashboardController extends Controller {
         if (!isset($_SESSION["user"])) {
             $this->json(["ok" => false, "msg" => "No autorizado"]);
         }
+        // La gráfica de ingresos de 12 meses solo la ve el Administrador
+        if (!yams_puede_ver_totales()) {
+            http_response_code(403);
+            $this->json(["ok" => false, "msg" => "No autorizado"]);
+        }
 
         $db = DB::pdo();
         $desde = (new DateTime("first day of this month"))->modify("-11 months")->format("Y-m-d");

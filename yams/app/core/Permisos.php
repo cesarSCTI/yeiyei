@@ -24,3 +24,15 @@ function yams_puede_editar_clientes(): bool
 {
     return in_array(yams_rol(), ['Administrador', 'Operador'], true);
 }
+
+/** El Operador también edita los datos de instructores; eliminar sigue siendo del Administrador. */
+function yams_puede_editar_instructores(): bool
+{
+    return in_array(yams_rol(), ['Administrador', 'Operador'], true);
+}
+
+/** Los recuadros de totales de Pagos y Egresos solo los ve el Administrador. */
+function yams_puede_ver_totales(): bool
+{
+    return yams_rol() === 'Administrador';
+}
