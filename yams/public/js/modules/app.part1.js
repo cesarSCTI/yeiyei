@@ -110,7 +110,9 @@
     // =========================
     const lastSection = localStorage.getItem('lastSection');
     if (lastSection) {
-        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`);
+        // Algunos enlaces del menú solo tienen onclick (Usuarios, Ingresos, Egresos)
+        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`)
+            || qs(`.sidebar .nav-link[onclick*="'${CSS.escape(lastSection)}'"]`);
         showSection(lastSection, navLink);
         localStorage.removeItem('lastSection');
     }

@@ -419,9 +419,8 @@
                     <?php endif; ?>
                     <?php if ($role === 'Operador'): ?>
                         <div id="ingresosContent" style="display:none;">
-                            <?php if (yams_puede_ver_totales()): // los operadores no ven los totales ?>
+                            <?php // El Operador ve el resumen solo del día: el filtro de periodo es del Administrador ?>
                             <?php include __DIR__ . "/_resumen_financiero.php"; ?>
-                            <?php endif; ?>
 
                             <!-- Panel de ingresos extra -->
                             <div class="card yams-panel">
