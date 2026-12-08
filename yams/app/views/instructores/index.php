@@ -34,10 +34,12 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <?php if (yams_puede_modificar()): // ajustes 14 y 15 ?>
+                                    <?php if (yams_puede_editar_instructores()): ?>
                                     <button class="btn btn-sm btn-tabla-accion btn-tabla-editar btn-edit-instructor" aria-label="Editar" data-id="<?= $i["id"] ?>">
                                         <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                     </button>
+                                    <?php endif; ?>
+                                    <?php if (yams_puede_modificar()): // ajustes 14 y 15 ?>
                                     <button class="btn btn-sm btn-tabla-accion btn-tabla-eliminar btn-delete-instructor" aria-label="Eliminar" data-id="<?= $i["id"] ?>">
                                         <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                                     </button>

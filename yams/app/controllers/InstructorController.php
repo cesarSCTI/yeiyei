@@ -21,20 +21,32 @@ class InstructorController extends Controller {
         ]);
     }
 
+    /** Fecha de registro del formulario (YYYY-MM-DD) o null si viene vacía o no es válida. */
+    private function fechaRegistroValida(): ?string {
+        $fecha = trim($_POST["fecha_registro"] ?? '');
+        $d = DateTime::createFromFormat('Y-m-d', $fecha);
+        return ($d && $d->format('Y-m-d') === $fecha) ? $fecha : null;
+    }
+
     public function store() {
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $nombre = $_POST["nombre"];
             $telefono = $_POST["telefono"];
             $especialidad = $_POST["especialidad"];
             $estado = $_POST["estado"];
+            $fecha = $this->fechaRegistroValida();
 
-            $ok = Instructor::create($nombre, $telefono, $especialidad, $estado);
+            $ok = Instructor::create($nombre, $telefono, $especialidad, $estado, $fecha);
             echo json_encode(["ok" => $ok]);
         }
     }
 
     public function update() {
-        $this->soloAdministrador(); // ajustes 14 y 15
+        // El Operador puede editar instructores; eliminar sigue siendo solo del Administrador.
+        if (!yams_puede_editar_instructores()) {
+            http_response_code(403);
+            $this->json(["ok" => false, "msg" => "No tienes permiso para editar instructores."]);
+        }
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $id = $_POST["id"];
             $nombre = $_POST["nombre"];
@@ -42,7 +54,9 @@ class InstructorController extends Controller {
             $especialidad = $_POST["especialidad"];
             $estado = $_POST["estado"];
 
-            $ok = Instructor::update($id, $nombre, $telefono, $especialidad, $estado);
+            $fecha = $this->fechaRegistroValida();
+
+            $ok = Instructor::update($id, $nombre, $telefono, $especialidad, $estado, $fecha);
             echo json_encode(["ok" => $ok]);
         }
     }

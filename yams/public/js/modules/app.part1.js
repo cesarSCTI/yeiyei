@@ -448,6 +448,8 @@
                 qs("#telefonoInstructor").value = data.telefono;
                 (qs("#especialidadInstructor") || qs("#especialidad")).value = data.especialidad;
                 qs("#estadoInstructor").value = data.estado;
+                const fechaInst = qs("#fechaRegistroInstructor");
+                if (fechaInst) fechaInst.value = String(data.fecha_registro || "").slice(0, 10);
                 new bootstrap.Modal(document.getElementById("instructorModal")).show();
             });
         }
@@ -841,7 +843,7 @@
                 .replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
             let mensaje;
             if (estado.includes("por vencer")) {
-                mensaje = `Hola ${cliente}, te recordamos que tu pago está *próximo a vencer*. Por favor revisa tu cuenta para evitar retrasos.`;
+                mensaje = `Hola ${cliente}, te recordamos que tu pago está *próximo a vencer*. Te invitamos a realizar tu pago lo antes posible para evitar algún contratiempo.`;
             } else if (estado.includes("vencido")) {
                 mensaje = `Hola ${cliente}, tu pago se encuentra *vencido*. Te invitamos a regularizarlo lo antes posible.`;
             } else {
