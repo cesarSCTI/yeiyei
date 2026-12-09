@@ -110,7 +110,9 @@
     // =========================
     const lastSection = localStorage.getItem('lastSection');
     if (lastSection) {
-        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`);
+        // Algunos enlaces del menú solo tienen onclick (Usuarios, Ingresos, Egresos)
+        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`)
+            || qs(`.sidebar .nav-link[onclick*="'${CSS.escape(lastSection)}'"]`);
         showSection(lastSection, navLink);
         localStorage.removeItem('lastSection');
     }
@@ -430,7 +432,12 @@
             const url = data.get("id") ? "index.php?route=instructor/update" : "index.php?route=instructor/store";
             fetch(url, { method: "POST", body: data })
             .then(r => r.json())
-            .then(res => res.ok ? location.reload() : alert("Error al guardar instructor"));
+            .then(res => {
+                if (!res.ok) return alert(res.msg || "Error al guardar instructor");
+                // Al recargar se vuelve a Instructores en lugar del inicio
+                localStorage.setItem("lastSection", "instructores");
+                location.reload();
+            });
         });
     }
 
