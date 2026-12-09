@@ -44,4 +44,6 @@
 </div>
 
 <!-- Totales según los filtros aplicados -->
+<?php if (yams_puede_ver_totales()): // los operadores no ven los totales ?>
 <div class="yams-totales" id="totalesExtras" aria-live="polite"></div>
+<?php endif; ?>

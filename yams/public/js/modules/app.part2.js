@@ -261,7 +261,7 @@ if (formUser) {
         .then(res => {
             if (res.ok) {
                 bootstrap.Modal.getInstance(document.getElementById("modalUser")).hide();
-                location.reload();
+                localStorage.setItem("lastSection", "usuarios"); location.reload();
             } else {
                 alert("Error al guardar usuario ❌");
             }
@@ -298,7 +298,7 @@ document.addEventListener("click", function (e) {
                 body: new URLSearchParams({ id }) 
             })
             .then(r => r.json())
-            .then(res => res.ok ? location.reload() : alert("Error al eliminar usuario ❌"));
+            .then(res => res.ok ? (localStorage.setItem("lastSection", "usuarios"), location.reload()) : alert("Error al eliminar usuario ❌"));
         }
     }
 });
@@ -325,7 +325,7 @@ if (formClase) {
         .then(res => {
             if (res.ok) {
                 bootstrap.Modal.getInstance(document.getElementById("modalClase")).hide();
-                location.reload();
+                localStorage.setItem("lastSection", "clases"); location.reload();
             } else {
                 alert("Error al guardar la clase ❌");
             }
@@ -389,7 +389,7 @@ document.addEventListener("click", function(e){
                 body: new URLSearchParams({ id }) 
             })
             .then(r => r.json())
-            .then(res => res.ok ? location.reload() : alert("❌ Error al eliminar clase"))
+            .then(res => res.ok ? (localStorage.setItem("lastSection", "clases"), location.reload()) : alert("❌ Error al eliminar clase"))
             .catch(err => console.error("Error al eliminar clase:", err));
         }
     }
@@ -418,7 +418,7 @@ if (formClaseAlumno) {
         .then(res=>{
             if (res.ok) {
                 bootstrap.Modal.getInstance(document.getElementById("modalClaseAlumno")).hide();
-                location.reload();
+                localStorage.setItem("lastSection", "claseAlumnos"); location.reload();
             } else {
                 alert("Error al asignar alumno ❌");
             }
@@ -452,7 +452,7 @@ document.addEventListener("click", function(e){
         if (confirm("¿Quitar alumno asignado #" + id + "?")) {
             fetch("index.php?route=clasealumno/delete", { method:"POST", body:new URLSearchParams({id}) })
             .then(r=>r.json())
-            .then(res => res.ok ? location.reload() : alert("Error al eliminar asignación ❌"));
+            .then(res => res.ok ? (localStorage.setItem("lastSection", "claseAlumnos"), location.reload()) : alert("Error al eliminar asignación ❌"));
         }
     }
 });

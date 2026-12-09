@@ -46,6 +46,14 @@
               </select>
             </div>
           </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="fechaRegistroInstructor" class="form-label">Fecha de registro</label>
+              <input type="date" class="form-control" id="fechaRegistroInstructor" name="fecha_registro">
+              <div class="form-text">Si se deja vacía al agregar, se usa la fecha de hoy.</div>
+            </div>
+          </div>
         </div>
 
         <div class="modal-footer">

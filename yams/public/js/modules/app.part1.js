@@ -110,7 +110,9 @@
     // =========================
     const lastSection = localStorage.getItem('lastSection');
     if (lastSection) {
-        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`);
+        // Algunos enlaces del menú solo tienen onclick (Usuarios, Ingresos, Egresos)
+        const navLink = qs(`.sidebar .nav-link[data-section="${CSS.escape(lastSection)}"]`)
+            || qs(`.sidebar .nav-link[onclick*="'${CSS.escape(lastSection)}'"]`);
         showSection(lastSection, navLink);
         localStorage.removeItem('lastSection');
     }
@@ -430,7 +432,12 @@
             const url = data.get("id") ? "index.php?route=instructor/update" : "index.php?route=instructor/store";
             fetch(url, { method: "POST", body: data })
             .then(r => r.json())
-            .then(res => res.ok ? location.reload() : alert("Error al guardar instructor"));
+            .then(res => {
+                if (!res.ok) return alert(res.msg || "Error al guardar instructor");
+                // Al recargar se vuelve a Instructores en lugar del inicio
+                localStorage.setItem("lastSection", "instructores");
+                location.reload();
+            });
         });
     }
 
@@ -448,6 +455,8 @@
                 qs("#telefonoInstructor").value = data.telefono;
                 (qs("#especialidadInstructor") || qs("#especialidad")).value = data.especialidad;
                 qs("#estadoInstructor").value = data.estado;
+                const fechaInst = qs("#fechaRegistroInstructor");
+                if (fechaInst) fechaInst.value = String(data.fecha_registro || "").slice(0, 10);
                 new bootstrap.Modal(document.getElementById("instructorModal")).show();
             });
         }
@@ -841,7 +850,7 @@
                 .replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
             let mensaje;
             if (estado.includes("por vencer")) {
-                mensaje = `Hola ${cliente}, te recordamos que tu pago está *próximo a vencer*. Por favor revisa tu cuenta para evitar retrasos.`;
+                mensaje = `Hola ${cliente}, te recordamos que tu pago está *próximo a vencer*. Te invitamos a realizar tu pago lo antes posible para evitar algún contratiempo.`;
             } else if (estado.includes("vencido")) {
                 mensaje = `Hola ${cliente}, tu pago se encuentra *vencido*. Te invitamos a regularizarlo lo antes posible.`;
             } else {

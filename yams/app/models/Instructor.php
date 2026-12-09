@@ -9,15 +9,18 @@ class Instructor {
     }
 
 
-    public static function create($nombre, $telefono, $especialidad, $estado) {
+    public static function create($nombre, $telefono, $especialidad, $estado, $fecha = null) {
         $pdo = DB::pdo();
+        // Con fecha elegida se guarda con la hora actual; sin fecha, NOW()
         $stmt = $pdo->prepare("INSERT INTO instructores (nombre, telefono, especialidad, fecha_registro, estado)
-                               VALUES (:n, :t, :e, NOW(), :s)");
+                               VALUES (:n, :t, :e, IF(:f IS NULL, NOW(), CONCAT(:f2, ' ', CURTIME())), :s)");
         return $stmt->execute([
-            "n" => $nombre,
-            "t" => $telefono,
-            "e" => $especialidad,
-            "s" => $estado
+            "n"  => $nombre,
+            "t"  => $telefono,
+            "e"  => $especialidad,
+            "f"  => $fecha,
+            "f2" => $fecha,
+            "s"  => $estado
         ]);
     }
 
@@ -28,16 +31,21 @@ class Instructor {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public static function update($id, $nombre, $telefono, $especialidad, $estado) {
+    public static function update($id, $nombre, $telefono, $especialidad, $estado, $fecha = null) {
         $pdo = DB::pdo();
+        // Si llega fecha se cambia solo el día y se conserva la hora original
         $stmt = $pdo->prepare("UPDATE instructores 
-                               SET nombre=:n, telefono=:t, especialidad=:e, estado=:s 
+                               SET nombre=:n, telefono=:t, especialidad=:e, estado=:s,
+                                   fecha_registro = IF(:f IS NULL, fecha_registro,
+                                       CONCAT(:f2, ' ', COALESCE(TIME(fecha_registro), CURTIME())))
                                WHERE id=:id");
         return $stmt->execute([
             "id" => $id,
             "n"  => $nombre,
             "t"  => $telefono,
             "e"  => $especialidad,
+            "f"  => $fecha,
+            "f2" => $fecha,
             "s"  => $estado
         ]);
     }

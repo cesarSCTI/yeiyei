@@ -143,7 +143,8 @@
 
                         <div class="row">
                             <!-- ===== Hoy ===== -->
-                            <div class="col-lg-4">
+                            <?php $verGraficaIngresos = yams_puede_ver_totales(); // la gráfica de 12 meses solo la ve el Administrador ?>
+                            <div class="<?= $verGraficaIngresos ? 'col-lg-4' : 'col-lg-6' ?>">
                                 <div class="card yams-panel">
                                     <div class="yams-panel-header">
                                         <h3 class="yams-panel-title"><i class="fas fa-cash-register"></i>Hoy</h3>
@@ -169,6 +170,7 @@
                             </div>
 
                             <!-- ===== Ingresos de los últimos 12 meses ===== -->
+                            <?php if ($verGraficaIngresos): ?>
                             <div class="col-lg-8">
                                 <div class="card yams-panel">
                                     <div class="yams-panel-header">
@@ -183,6 +185,7 @@
                                     </div>
                                 </div>
                             </div>
+                            <?php endif; ?>
                         </div>
 
                         <!-- ===== Por cobrar ===== -->
@@ -416,6 +419,7 @@
                     <?php endif; ?>
                     <?php if ($role === 'Operador'): ?>
                         <div id="ingresosContent" style="display:none;">
+                            <?php // El Operador ve el resumen solo del día: el filtro de periodo es del Administrador ?>
                             <?php include __DIR__ . "/_resumen_financiero.php"; ?>
 
                             <!-- Panel de ingresos extra -->
